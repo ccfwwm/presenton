@@ -24,6 +24,12 @@ class User(UserBase):
     username: Mapped[str] = mapped_column(
         String(128), unique=True, index=True, nullable=False
     )
+    sub2api_subject: Mapped[Optional[str]] = mapped_column(
+        String(255), unique=True, index=True, nullable=True
+    )
+    sub2api_grant: Mapped[Optional[str]] = mapped_column(
+        String(512), nullable=True
+    )
     admin_slot: Mapped[Optional[str]] = mapped_column(
         String(32), unique=True, nullable=True
     )

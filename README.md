@@ -22,6 +22,10 @@
 
 # Open-Source AI Presentation Generator and API (Gamma, Canva, Beautiful AI, Decktopus, Presentations AI Alternative)
 
+## Aicodeme 派生版
+
+这是基于 `presenton/presenton` 的公开派生项目，保留 Apache-2.0 许可证、NOTICE 和上游版权声明。Aicodeme 部署使用 Sub2API 统一认证与模型网关，Presenton 侧不会保存 Sub2API 密码或公开生产密钥。部署细节见 [`docs/DEPLOY_SUB2API_CN.md`](docs/DEPLOY_SUB2API_CN.md)。
+
 Discover what Presenton can do from AI-powered presentation generation to editing, exporting, and flexible model providers.
 
 [▶ Watch Presenton in Action](https://github.com/user-attachments/assets/93e541dc-8487-4dcf-a9a0-95ad5ca94453)

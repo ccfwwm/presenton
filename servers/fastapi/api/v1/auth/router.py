@@ -2,7 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, RedirectResponse
+import hashlib
+import json
+import secrets
+from urllib.parse import urlsplit
 
 from api.v1.auth.schemas import AuthCredentialsRequest, LoginCredentialsRequest
 from api.v1.auth.assets import is_app_data_path_authorized
@@ -22,6 +26,7 @@ from api.v1.auth.config import (
     persist_admin_credentials,
 )
 from api.v1.auth.presenton_oauth import PRESENTON_OAUTH_ROUTER
+from services import sub2api
 
 
 API_V1_AUTH_ROUTER = APIRouter(prefix="/api/v1/auth", tags=["Auth"])
@@ -55,6 +60,33 @@ def _set_login_cookie(response: JSONResponse, token: str, request: Request) -> N
     )
 
 
+def _safe_return_to(value: str | None) -> str:
+    if not value or not value.startswith("/") or value.startswith("//"):
+        return "/"
+    parsed = urlsplit(value)
+    if parsed.scheme or parsed.netloc or "\\" in value or "\x00" in value:
+        return "/"
+    return value
+
+
+def _external_username(subject: str) -> str:
+    return "sub2api:" + hashlib.sha256(subject.encode()).hexdigest()[:48]
+
+
+def _external_state_cookie(request: Request, state: str, return_to: str) -> dict:
+    return {
+        "key": "presenton_sub2api_state",
+        "value": json.dumps({"state": state, "return_to": return_to}, separators=(",", ":")),
+        "max_age": 600,
+        "httponly": True,
+        "secure": _secure_request(request),
+        # The one-time callback is a cross-site POST from Sub2API. The
+        # short-lived state cookie therefore needs cross-site delivery.
+        "samesite": "none",
+        "path": "/",
+    }
+
+
 @API_V1_AUTH_ROUTER.get("/status")
 async def get_status(
     session: AsyncSession = Depends(get_async_session),
@@ -68,14 +100,77 @@ async def get_status(
             "user_id": None,
             "role": "admin",
         }
-    configured = await _account_count(session) > 0
+    external = sub2api.enabled()
+    configured = external or await _account_count(session) > 0
     return {
         "configured": configured,
         "authenticated": user is not None,
         "username": user.username if user else None,
         "user_id": str(user.id) if user else None,
         "role": "admin" if user and user.is_superuser else ("user" if user else None),
+        "external_auth": external,
+        "login_url": "/api/v1/auth/sub2api/start?return_to=/" if external else None,
     }
+
+
+@API_V1_AUTH_ROUTER.get("/sub2api/start")
+async def start_sub2api_login(request: Request, return_to: str | None = None):
+    if not sub2api.enabled():
+        raise HTTPException(status_code=404, detail="Sub2API authentication is disabled")
+    state = sub2api.new_state()
+    safe_return = _safe_return_to(return_to)
+    response = RedirectResponse(sub2api.start_url(state, safe_return), status_code=303)
+    cookie = _external_state_cookie(request, state, safe_return)
+    response.set_cookie(**cookie)
+    return response
+
+
+@API_V1_AUTH_ROUTER.post("/sub2api/callback")
+async def sub2api_callback(request: Request, session: AsyncSession = Depends(get_async_session)):
+    if not sub2api.enabled():
+        raise HTTPException(status_code=404, detail="Sub2API authentication is disabled")
+    form = await request.form()
+    code = str(form.get("code") or "")
+    state = str(form.get("state") or "")
+    raw_cookie = request.cookies.get("presenton_sub2api_state", "")
+    try:
+        state_data = json.loads(raw_cookie)
+    except (TypeError, ValueError):
+        state_data = {}
+    if not code or state_data.get("state") != state:
+        raise HTTPException(status_code=400, detail="Invalid Sub2API authorization state")
+    try:
+        grant = await sub2api.exchange(code, state)
+        profile = await sub2api.session(grant)
+    except HTTPException:
+        return RedirectResponse("/?auth_error=sub2api", status_code=303)
+    subject = str(profile["user_id"])
+    user = await session.scalar(select(User).where(User.sub2api_subject == subject))
+    if user is None:
+        user = User(
+            username=_external_username(subject),
+            sub2api_subject=subject,
+            sub2api_grant=grant,
+            hashed_password=PASSWORD_HELPER.hash(secrets.token_urlsafe(32)),
+            is_active=True,
+            is_verified=True,
+            is_superuser=False,
+            auth_version=1,
+        )
+        session.add(user)
+    else:
+        if not user.is_active:
+            await sub2api.logout(grant)
+            raise HTTPException(status_code=403, detail="Sub2API account is disabled")
+        user.sub2api_grant = grant
+        user.auth_version += 1
+    await session.commit()
+    await session.refresh(user)
+    token = await get_jwt_strategy().write_token(user)
+    response = RedirectResponse(_safe_return_to(state_data.get("return_to")), status_code=303)
+    _set_login_cookie(response, token, request)
+    response.delete_cookie("presenton_sub2api_state", path="/")
+    return response
 
 
 @API_V1_AUTH_ROUTER.get("/verify")
@@ -113,6 +208,8 @@ async def setup_credentials(
     request: Request,
     session: AsyncSession = Depends(get_async_session),
 ):
+    if sub2api.enabled():
+        raise HTTPException(status_code=404, detail="Local authentication is disabled")
     if await _account_count(session):
         raise HTTPException(status_code=409, detail="Credentials already configured")
 
@@ -158,6 +255,8 @@ async def login(
     request: Request,
     session: AsyncSession = Depends(get_async_session),
 ):
+    if sub2api.enabled():
+        raise HTTPException(status_code=404, detail="Local authentication is disabled")
     if not await _account_count(session):
         raise HTTPException(status_code=428, detail="Login setup is required")
     username = normalize_username(body.username)
@@ -189,7 +288,16 @@ async def login(
 
 
 @API_V1_AUTH_ROUTER.post("/logout")
-async def logout(request: Request):
+async def logout(
+    request: Request,
+    session: AsyncSession = Depends(get_async_session),
+    user: User | None = Depends(read_user_from_cookie),
+):
+    if sub2api.enabled() and user is not None:
+        await sub2api.logout(user.sub2api_grant)
+        user.sub2api_grant = None
+        user.auth_version += 1
+        await session.commit()
     response = JSONResponse({"success": True})
     response.delete_cookie(
         SESSION_COOKIE_NAME,

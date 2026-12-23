@@ -1,0 +1,85 @@
+name: Build and deploy Presenton
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: presenton-production
+  cancel-in-progress: true
+
+env:
+  IMAGE_NAME: ghcr.io/${{ github.repository }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: image
+        shell: bash
+        run: echo "image=${IMAGE_NAME,,}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.image.outputs.image }}
+            ${{ env.IMAGE_NAME }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure SSH
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+        run: |
+          test -n "$SSH_KEY"
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          ssh-keyscan -p 20438 38.150.116.202 >> "$HOME/.ssh/known_hosts"
+      - name: Update server and verify
+        env:
+          IMAGE: ${{ needs.build.outputs.image }}
+        shell: bash
+        run: |
+          ssh -p 20438 root@38.150.116.202 bash -s -- "$IMAGE" <<'REMOTE'
+          set -eu
+          image="$1"
+          dir=/opt/aicodeme/presenton
+          test -f "$dir/compose.production.yml"
+          install -d "$dir/release"
+          previous=$(grep '^PRESENTON_IMAGE=' "$dir/.env" 2>/dev/null | cut -d= -f2- || true)
+          printf 'PRESENTON_IMAGE=%s\n' "$image" > "$dir/release/current-image.env"
+          cp "$dir/.env" "$dir/release/.env.backup.$(date +%s)" 2>/dev/null || true
+          printf '\nPRESENTON_IMAGE=%s\n' "$image" >> "$dir/.env"
+          if ! docker compose --env-file "$dir/.env" -f "$dir/compose.production.yml" up -d; then
+            if [ -n "$previous" ]; then
+              sed -i "s#^PRESENTON_IMAGE=.*#PRESENTON_IMAGE=$previous#" "$dir/.env"
+              docker compose --env-file "$dir/.env" -f "$dir/compose.production.yml" up -d
+            fi
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 30 http://127.0.0.1:3120/api/v1/auth/status >/dev/null
+          docker image prune -f
+          REMOTE

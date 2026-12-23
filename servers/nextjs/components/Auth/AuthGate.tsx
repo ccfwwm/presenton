@@ -20,6 +20,8 @@ type AuthStatus = {
   authenticated: boolean;
   username: string | null;
   role?: "admin" | "user" | null;
+  external_auth?: boolean;
+  login_url?: string | null;
 };
 
 const initialStatus: AuthStatus = {
@@ -85,6 +87,24 @@ export default function AuthGate() {
   }, [isLoading, isRedirecting, status.authenticated]);
 
   useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      isLoading ||
+      status.authenticated ||
+      !status.external_auth ||
+      isRedirecting
+    ) {
+      return;
+    }
+    const loginUrl = status.login_url || "/api/v1/auth/sub2api/start";
+    const separator = loginUrl.includes("?") ? "&" : "?";
+    setIsRedirecting(true);
+    window.location.replace(
+      `${loginUrl}${separator}return_to=${encodeURIComponent(window.location.pathname + window.location.search)}`
+    );
+  }, [isLoading, isRedirecting, status.authenticated, status.external_auth, status.login_url]);
+
+  useEffect(() => {
     if (typeof window === "undefined" || isLoading) {
       return;
     }
@@ -129,6 +149,8 @@ export default function AuthGate() {
         authenticated: Boolean(data.authenticated),
         username: data.username ?? null,
         role: data.role ?? null,
+        external_auth: Boolean(data.external_auth),
+        login_url: data.login_url ?? null,
       });
     } catch (fetchError) {
       console.error(fetchError);
@@ -333,6 +355,10 @@ export default function AuthGate() {
     !hasMetSplashDuration
   ) {
     return <PresentonSplashLoader message={tLoading("workspace")} />;
+  }
+
+  if (status.external_auth) {
+    return <PresentonSplashLoader message="正在跳转到统一登录…" />;
   }
 
   return (

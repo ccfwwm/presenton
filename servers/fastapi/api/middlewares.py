@@ -1,4 +1,5 @@
 from collections.abc import Callable
+import os
 
 from fastapi import Request
 from sqlalchemy import func, select
@@ -18,8 +19,10 @@ from api.v1.auth.users import get_jwt_strategy
 from models.sql.user import User
 from services.database import async_session_maker
 from services.presenton_cloud_proxy import maybe_proxy_presenton_cloud_request
+from services import sub2api
 from utils.get_env import is_disable_auth_enabled
 from utils.user_config import update_env_with_user_config
+from utils.get_env import use_environment_snapshot
 
 CAP_ADMIN = "admin"
 CAP_FONTS_READ = "fonts:read"
@@ -73,6 +76,8 @@ class SessionAuthMiddleware(BaseHTTPMiddleware):
         "/api/v1/auth/setup",
         "/api/v1/auth/login",
         "/api/v1/auth/logout",
+        "/api/v1/auth/sub2api/start",
+        "/api/v1/auth/sub2api/callback",
     }
     _PUBLIC_AUTH_PREFIXES: tuple[str, ...] = ()
     _PUBLIC_APP_DATA_PREFIXES = (
@@ -168,29 +173,56 @@ class SessionAuthMiddleware(BaseHTTPMiddleware):
                 request.state.internal_session_token = (
                     await get_jwt_strategy().write_token(user)
                 )
+            gateway_env = None
+            if sub2api.enabled():
+                if not user.sub2api_grant:
+                    return JSONResponse(status_code=401, content={"detail": "Sub2API session expired"})
+                try:
+                    gateway = await sub2api.gateway(user.sub2api_grant)
+                except Exception as exc:
+                    status_code = getattr(exc, "status_code", 502)
+                    detail = getattr(exc, "detail", "Sub2API gateway is unavailable")
+                    return JSONResponse(status_code=status_code, content={"detail": detail})
+                gateway_env = dict(os.environ)
+                gateway_env.update({
+                    "LLM": "litellm",
+                    "LITELLM_BASE_URL": gateway.base_url,
+                    "LITELLM_API_KEY": gateway.api_key,
+                    "LITELLM_MODEL": gateway.model,
+                })
+                if gateway.image_model:
+                    gateway_env.update({
+                        "IMAGE_PROVIDER": "openai_compatible",
+                        "OPENAI_COMPAT_IMAGE_BASE_URL": gateway.base_url,
+                        "OPENAI_COMPAT_IMAGE_API_KEY": gateway.api_key,
+                        "OPENAI_COMPAT_IMAGE_MODEL": gateway.image_model,
+                    })
+                else:
+                    gateway_env["DISABLE_IMAGE_GENERATION"] = "true"
             context_token = set_current_owner_id(principal.user_id)
             admin_context_token = set_current_owner_is_admin(principal.is_admin)
             try:
-                if principal.method == "jwt":
-                    cloud_response = await maybe_proxy_presenton_cloud_request(
-                        request,
-                        session,
-                        user,
-                    )
-                    if cloud_response is not None:
-                        return cloud_response
-                if path.startswith(
-                    "/app_data/"
-                ) and not is_app_data_path_authorized(
-                    path,
-                    user_id=principal.user_id,
-                    is_admin=principal.is_admin,
-                ):
-                    return JSONResponse(
-                        status_code=404,
-                        content={"detail": "Asset not found"},
-                    )
-                return await call_next(request)
+                with use_environment_snapshot(gateway_env or os.environ):
+                    if principal.method == "jwt":
+                        cloud_response = await maybe_proxy_presenton_cloud_request(
+                            request,
+                            session,
+                            user,
+                        )
+                        if cloud_response is not None:
+                            return cloud_response
+                    if path.startswith(
+                        "/app_data/"
+                    ) and not is_app_data_path_authorized(
+                        path,
+                        user_id=principal.user_id,
+                        is_admin=principal.is_admin,
+                    ):
+                        return JSONResponse(
+                            status_code=404,
+                            content={"detail": "Asset not found"},
+                        )
+                    return await call_next(request)
             finally:
                 reset_current_owner_is_admin(admin_context_token)
                 reset_current_owner_id(context_token)

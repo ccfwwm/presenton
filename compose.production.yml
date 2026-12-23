@@ -1,0 +1,36 @@
+name: presenton-production
+
+services:
+  presenton:
+    image: ${PRESENTON_IMAGE:-ghcr.io/ccfwwm/presenton:latest}
+    ports:
+      - "127.0.0.1:3120:80"
+    env_file:
+      - .env
+    environment:
+      APP_DATA_DIRECTORY: /app_data
+      DATABASE_URL: ${DATABASE_URL:-sqlite+aiosqlite:////app_data/presenton.db}
+      MIGRATE_DATABASE_ON_STARTUP: ${MIGRATE_DATABASE_ON_STARTUP:-true}
+      PRESENTON_PUBLIC_URL: ${PRESENTON_PUBLIC_URL:-https://ppt.aicodeme.xyz}
+      SUB2API_ORIGIN: ${SUB2API_ORIGIN}
+      SUB2API_SECRET: ${SUB2API_SECRET}
+      SUB2API_GROUP_ID: ${SUB2API_GROUP_ID:-}
+      SUB2API_MODEL: ${SUB2API_MODEL:-}
+      SUB2API_IMAGE_MODEL: ${SUB2API_IMAGE_MODEL:-}
+      LLM: litellm
+      LITELLM_BASE_URL: ${SUB2API_ORIGIN}/v1
+      LITELLM_API_KEY: presenton-runtime-placeholder
+      LITELLM_MODEL: ${SUB2API_MODEL:-gpt-4o-mini}
+      PRESENTATION_GENERATION_MODE: ${PRESENTATION_GENERATION_MODE:-both}
+      PRESENTON_COMMUNITY_ENABLED: ${PRESENTON_COMMUNITY_ENABLED:-false}
+      DISABLE_ANONYMOUS_TRACKING: ${DISABLE_ANONYMOUS_TRACKING:-true}
+      ENABLE_PARALLEL_IMAGE_GENERATION: ${ENABLE_PARALLEL_IMAGE_GENERATION:-true}
+    volumes:
+      - ./app_data:/app_data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1/api/v1/auth/status >/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    restart: unless-stopped
