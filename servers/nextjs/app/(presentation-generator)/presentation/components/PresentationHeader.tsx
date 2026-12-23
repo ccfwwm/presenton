@@ -14,6 +14,8 @@ import {
   X,
   AlertTriangle,
   MousePointer2,
+  FileDown,
+  FileText,
 } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -470,22 +472,32 @@ const PresentationHeader = ({
 
   const ExportOptions = ({ mobile }: { mobile: boolean }) => (
     <div
-      className={` rounded-[18px] max-md:mt-4 ${mobile ? "" : "bg-white"}  p-5`}
+      className={`rounded-[20px] border border-[#ECEAF4] bg-white/95 p-4 shadow-[0_18px_50px_rgba(35,20,70,0.16)] backdrop-blur-xl dark:border-white/10 dark:bg-[#191723]/95 ${mobile ? "max-md:mt-4" : ""}`}
     >
-      <p className="text-sm font-medium text-[#19001F]">{t("header.exportAs")}</p>
-      <div className="my-[18px] h-[1px] bg-[#E8E8E8]" />
-      <div className="space-y-3">
+      <div className="mb-3 flex items-center justify-between px-1">
+        <div>
+          <p className="text-sm font-semibold text-[#19001F] dark:text-white">{t("header.exportAs")}</p>
+          <p className="mt-0.5 text-[11px] text-[#8B8796] dark:text-white/55">选择需要的文件格式</p>
+        </div>
+        <FileDown className="h-4 w-4 text-[#7A5AF8]" aria-hidden="true" />
+      </div>
+      <div className="space-y-2">
         <Button
           onClick={() => {
             handleExportPdf();
             setOpen(false);
           }}
           variant="ghost"
-          className={`  rounded-none px-0 w-full text-xs flex justify-start text-black hover:bg-transparent ${mobile ? "bg-white py-6 border-none rounded-lg" : ""
-            }`}
+          className="group h-auto w-full justify-start rounded-2xl border border-transparent px-3 py-3 text-left text-black transition hover:border-[#E6E0FF] hover:bg-[#FAF9FF] dark:text-white dark:hover:border-white/10 dark:hover:bg-white/5"
         >
-          PDF
-          <ArrowUpRight className="w-3.5 h-3.5" />
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF0F0] text-[#E05252] dark:bg-[#E0525230]">
+            <FileText className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="ml-3 flex flex-1 flex-col items-start">
+            <span className="text-sm font-semibold">PDF</span>
+            <span className="mt-0.5 text-[11px] font-normal text-[#8B8796] dark:text-white/55">便携文档，适合分享和打印</span>
+          </span>
+          <ArrowUpRight className="h-4 w-4 text-[#A8A3B4] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </Button>
         <Button
           onClick={() => {
@@ -493,11 +505,16 @@ const PresentationHeader = ({
             setOpen(false);
           }}
           variant="ghost"
-          className={`w-full flex px-0 justify-start text-xs text-black hover:bg-transparent  ${mobile ? "bg-white py-6" : ""
-            }`}
+          className="group h-auto w-full justify-start rounded-2xl border border-transparent px-3 py-3 text-left text-black transition hover:border-[#E6E0FF] hover:bg-[#FAF9FF] dark:text-white dark:hover:border-white/10 dark:hover:bg-white/5"
         >
-          PPTX
-          <ArrowUpRight className="w-3.5 h-3.5" />
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEF3FF] text-[#4F73D9] dark:bg-[#4F73D930]">
+            <FileText className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="ml-3 flex flex-1 flex-col items-start">
+            <span className="text-sm font-semibold">PPTX</span>
+            <span className="mt-0.5 text-[11px] font-normal text-[#8B8796] dark:text-white/55">可继续编辑的演示文稿</span>
+          </span>
+          <ArrowUpRight className="h-4 w-4 text-[#A8A3B4] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </Button>
       </div>
     </div>
@@ -755,7 +772,7 @@ const PresentationHeader = ({
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
               <button
-                className="editor-accent flex items-center gap-[7px] px-[18px] py-[11px] rounded-[53px] text-sm font-semibold text-[#101323]"
+                className="editor-accent flex items-center gap-[7px] rounded-[53px] border border-white/50 px-[18px] py-[11px] text-sm font-semibold text-[#101323] shadow-[0_8px_24px_rgba(122,90,248,0.16)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(122,90,248,0.22)] disabled:cursor-not-allowed disabled:opacity-60"
                 style={{
                   background:
                     "linear-gradient(270deg, #D5CAFC 2.4%, #E3D2EB 27.88%, #F4DCD3 69.23%, #FDE4C2 100%)",
@@ -774,7 +791,7 @@ const PresentationHeader = ({
             </PopoverTrigger>
             <PopoverContent
               align="end"
-              className="w-[200px] rounded-[18px] space-y-2 p-0  "
+              className="w-[310px] rounded-[20px] border-0 bg-transparent p-0 shadow-none"
             >
               <ExportOptions mobile={false} />
             </PopoverContent>
