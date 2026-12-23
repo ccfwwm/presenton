@@ -204,7 +204,7 @@ const buildMessageContextTags = ({
 
 const ContextTags = ({
   tags,
-  ariaLabel = "Current editor selection",
+  ariaLabel = "当前编辑器选择",
 }: {
   tags: DisplayContextTag[];
   ariaLabel?: string;
@@ -234,8 +234,8 @@ const ContextTags = ({
               type="button"
               onClick={tag.onRemove}
               className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[#8069C5] transition-colors hover:bg-[#E4DFFF] hover:text-[#5235A8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A5AF8]/40"
-              aria-label={`Remove ${tag.label} from context`}
-              title={`Remove ${tag.label} from context`}
+              aria-label={`从上下文移除${tag.label}`}
+              title={`从上下文移除${tag.label}`}
             >
               <X className="h-3 w-3" />
             </button>
@@ -2352,7 +2352,7 @@ const Chat = ({
                         {message.contextTags?.length ? (
                           <ContextTags
                             tags={message.contextTags}
-                            ariaLabel="Context sent with prompt"
+                            ariaLabel={t("contextSent")}
                           />
                         ) : null}
                         <div className="flex min-h-[30px] w-fit max-w-full items-center gap-2.5 rounded-[8px] bg-[#F3F4F7] px-3 py-1.5 font-manrope text-[13px] font-medium leading-[normal] text-[#333333] [overflow-wrap:anywhere] [word-break:break-word]">
@@ -2495,8 +2495,8 @@ const Chat = ({
                                 className="flex h-[14px] w-[14px] shrink-0 items-center justify-center text-[#808080] transition-colors hover:text-[#333333]"
                                 aria-label={
                                   isEditPreviewExpanded
-                                    ? "Hide edit comparison"
-                                    : "Show edit comparison"
+                                    ? t("hideEditComparison")
+                                    : t("showEditComparison")
                                 }
                                 aria-expanded={isEditPreviewExpanded}
                               >
@@ -2976,7 +2976,7 @@ const Chat = ({
 
                 <div className="mt-10">
                   <h4 className="mb-2 text-[10px] font-normal leading-[15px] tracking-[0.367px] text-[#99A1AF]">
-                    QUICK PROMPTS
+                    {t("quickPrompts")}
                   </h4>
                   <div className="flex flex-wrap gap-2">
                     {presentationQuickPrompts.map((prompt) => (
@@ -3019,14 +3019,14 @@ const Chat = ({
                           className="rounded-[8px]"
                         />
                         <p className="px-1 pb-0.5 pt-1.5 text-[10px] font-medium text-[#667085]">
-                          Selected layout
+                          {t("selectedLayout")}
                         </p>
                       </div>
                     )}
                     {message.contextTags?.length ? (
                       <ContextTags
                         tags={message.contextTags}
-                        ariaLabel="Context sent with prompt"
+                        ariaLabel={t("contextSent")}
                       />
                     ) : null}
                     <div className="w-fit max-w-full rounded-[18px] bg-[#7C3AED] px-4 py-3 text-[13px] font-medium leading-5 text-white shadow-sm [overflow-wrap:anywhere] [word-break:break-word]">
