@@ -314,6 +314,11 @@
   "upload": {
     "heroTitle": "Mach aus Ideen Folien",
     "heroSubtitle": "Erstelle mit KI Präsentationen aus Prompts oder Dokumenten",
+    "history": {
+      "title": "Letzte Präsentationen",
+      "more": "Alle anzeigen",
+      "untitled": "Präsentation ohne Titel"
+    },
     "communityDesign": "Community-Design",
     "header": {
       "dashboardAria": "Presenton-Dashboard",
@@ -878,6 +883,12 @@
   },
   "settings": {
     "heading": "Einstellungen",
+    "preferencesTheme": {
+      "title": "Darstellung",
+      "description": "Wähle ein helles oder dunkles Design für den Arbeitsbereich.",
+      "dark": "Dunkelmodus",
+      "light": "Hellmodus"
+    },
     "save": "Konfiguration speichern",
     "saving": "Konfiguration wird gespeichert...",
     "savedTitle": "Einstellungen gespeichert",
@@ -893,7 +904,14 @@
       "account": "Konto",
       "review": "Sieh dir dein angemeldetes Konto an oder beende die aktuelle Sitzung.",
       "signedInAs": "Angemeldet als",
-      "signOutBody": "Melde dich erneut an, um auf deinen Arbeitsbereich zuzugreifen."
+      "signOutBody": "Melde dich erneut an, um auf deinen Arbeitsbereich zuzugreifen.",
+      "modelsTitle": "Generierungsmodelle",
+      "modelsDescription": "Angezeigt werden nur Modelle, die für dein Konto freigegeben sind. Sub2API erfasst und berechnet die Nutzung.",
+      "textModel": "Chatmodell",
+      "imageModel": "Bildmodell",
+      "loadingModels": "Verfügbare Modelle werden geladen…",
+      "saveModels": "Modelleinstellungen speichern",
+      "savingModels": "Wird gespeichert…"
     },
     "providerRequired": {
       "title": "Wähle einen Textanbieter, um fortzufahren",
