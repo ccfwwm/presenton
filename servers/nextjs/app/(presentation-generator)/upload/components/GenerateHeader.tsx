@@ -30,7 +30,7 @@ export default function GenerateHeader() {
             <span className="truncate">{accountInfo?.email || accountInfo?.username || (isMember ? account("account") : config.LLM === "presenton" ? t("presenton") : t("byok"))}</span>
           </Link>
           <span className="hidden h-5 w-px bg-[#EDEEEF] sm:block" aria-hidden="true" />
-          {accountInfo && <span className="whitespace-nowrap text-xs text-[#555]">余额 ¥{formatSub2ApiBalance(accountInfo.balance)}</span>}
+          {accountInfo && <span className="whitespace-nowrap text-xs text-[#555]">余额 ${formatSub2ApiBalance(accountInfo.balance)}</span>}
           {accountInfo?.recharge_url && <a href={accountInfo.recharge_url} target="_blank" rel="noreferrer" className="whitespace-nowrap rounded-full bg-[#7A5AF8] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#6845df]">充值</a>}
         </div>
       </Wrapper>

@@ -86,7 +86,7 @@ export default function UserAccountSettings({
                   <p className="mt-1 truncate text-sm font-semibold text-[#191919]">
                     {accountInfo?.email || accountInfo?.username || username}
                   </p>
-                  {accountInfo && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#555]"><span>余额 ¥{formatSub2ApiBalance(accountInfo.balance)}</span>{accountInfo.recharge_url && <a href={accountInfo.recharge_url} target="_blank" rel="noreferrer" className="rounded-full bg-[#7C51F8] px-3 py-1.5 font-semibold text-white hover:bg-[#6d46e6]">充值</a>}</div>}
+                  {accountInfo && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#555]"><span>余额 ${formatSub2ApiBalance(accountInfo.balance)}</span>{accountInfo.recharge_url && <a href={accountInfo.recharge_url} target="_blank" rel="noreferrer" className="rounded-full bg-[#7C51F8] px-3 py-1.5 font-semibold text-white hover:bg-[#6d46e6]">充值</a>}</div>}
                 </div>
               </div>
 
