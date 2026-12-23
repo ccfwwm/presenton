@@ -314,6 +314,7 @@
   "upload": {
     "heroTitle": "Turn Ideas into Slides",
     "heroSubtitle": "Turn prompts or documents into presentations with AI",
+    "history": { "title": "Recent creations", "more": "View all", "untitled": "Untitled presentation" },
     "communityDesign": "Community design",
     "header": {
       "dashboardAria": "Presenton dashboard",
@@ -879,6 +880,7 @@
   },
   "settings": {
     "heading": "Settings",
+    "preferencesTheme": { "title": "Appearance", "description": "Choose a light or dark workspace.", "dark": "Dark mode", "light": "Light mode" },
     "save": "Save Configuration",
     "saving": "Saving Configuration...",
     "savedTitle": "Settings saved",
@@ -894,7 +896,14 @@
       "account": "Account",
       "review": "Review your signed-in account and end the current session.",
       "signedInAs": "Signed in as",
-      "signOutBody": "You will need to sign in again to access your workspace."
+      "signOutBody": "You will need to sign in again to access your workspace.",
+      "modelsTitle": "Generation models",
+      "modelsDescription": "Only models authorized for your account are listed. Sub2API records and bills generation usage.",
+      "textModel": "Chat model",
+      "imageModel": "Image model",
+      "loadingModels": "Loading available models…",
+      "saveModels": "Save model settings",
+      "savingModels": "Saving…"
     },
     "providerRequired": {
       "title": "Choose a text provider to continue",

@@ -44,6 +44,7 @@ import {
   isGenerationModeAvailable,
 } from "@/utils/presentationGenerationMode";
 import CommunityReferencePicker from "./CommunityReferencePicker";
+import RecentPresentations from "./RecentPresentations";
 import {
   CommunityPresentationApi,
   type CommunityPresentation,
@@ -676,6 +677,8 @@ const UploadPage = ({
         </div>
 
       </div>
+
+        <RecentPresentations />
 
       {communityEnabled && generationMode === "smart" && (
         <div data-generate-guide="designs" className="motion-fade motion-delay-3 mt-[92px] px-4 sm:px-6 lg:px-[81px]">

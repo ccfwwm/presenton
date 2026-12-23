@@ -185,7 +185,8 @@ class SessionAuthMiddleware(BaseHTTPMiddleware):
                         return JSONResponse(status_code=401, content={"detail": "Sub2API session expired"})
                     if (path.endswith("/sub2api/runtime") or "/stream/" in path or path.endswith("/generate")
                             or (request.method == "POST" and not path.endswith(("/export", "/duplicate", "/upload")))):
-                        gateway = await sub2api.gateway(user.sub2api_grant)
+                        preferences = await sub2api.user_preferences(session, user)
+                        gateway = await sub2api.gateway(user.sub2api_grant, preferences)
                 except Exception as exc:
                     status_code = getattr(exc, "status_code", 502)
                     detail = getattr(exc, "detail", "Sub2API gateway is unavailable")

@@ -19,6 +19,7 @@ from api.v1.auth.users import (
     serialize_user,
 )
 from models.sql.user import User
+from models.sql.key_value import KeyValueSqlModel
 from services.database import get_async_session
 from utils.get_env import is_disable_auth_enabled
 from api.v1.auth.config import (
@@ -217,7 +218,55 @@ async def sub2api_account(user: User | None = Depends(read_user_from_cookie)):
         "email": profile.get("email"),
         "balance": account.get("balance"),
         "recharge_url": f"{sub2api.origin()}/purchase",
+        "workbench_url": f"{sub2api.origin()}/creative-studio",
     }, headers={"Cache-Control": "private, no-store"})
+
+
+def _sub2api_preferences_key(user: User) -> str:
+    return f"sub2api-model-preferences:{user.id}"
+
+
+@API_V1_AUTH_ROUTER.get("/sub2api/models")
+async def sub2api_models(
+    user: User | None = Depends(read_user_from_cookie),
+    session: AsyncSession = Depends(get_async_session),
+):
+    if not user or not user.sub2api_grant:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    catalog = await sub2api.model_catalog(user.sub2api_grant)
+    key = _sub2api_preferences_key(user)
+    record = await session.scalar(select(KeyValueSqlModel).where(KeyValueSqlModel.key == key))
+    preferences = record.value if record and isinstance(record.value, dict) else {}
+    defaults = sub2api.default_model_preferences(catalog)
+    return JSONResponse({"models": catalog, "preferences": {**defaults, **preferences}}, headers={"Cache-Control": "private, no-store"})
+
+
+@API_V1_AUTH_ROUTER.put("/sub2api/models")
+async def save_sub2api_models(
+    request: Request,
+    user: User | None = Depends(read_user_from_cookie),
+    session: AsyncSession = Depends(get_async_session),
+):
+    if not user or not user.sub2api_grant:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    try:
+        preferences = await request.json()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid model preferences") from None
+    catalog = await sub2api.model_catalog(user.sub2api_grant)
+    text = next((item for item in catalog if item["group_id"] == str(preferences.get("text_group_id")) and item["id"] == preferences.get("text_model") and sub2api._is_text_model(item["id"])), None)
+    image = next((item for item in catalog if item["group_id"] == str(preferences.get("image_group_id")) and item["id"] == preferences.get("image_model") and sub2api._is_image_model(item["id"])), None)
+    if not text or not image:
+        raise HTTPException(status_code=403, detail="所选模型不在当前账号可用目录中")
+    value = {"text_group_id": text["group_id"], "text_model": text["id"], "image_group_id": image["group_id"], "image_model": image["id"]}
+    key = _sub2api_preferences_key(user)
+    record = await session.scalar(select(KeyValueSqlModel).where(KeyValueSqlModel.key == key))
+    if record:
+        record.value = value
+    else:
+        session.add(KeyValueSqlModel(key=key, value=value))
+    await session.commit()
+    return JSONResponse({"preferences": value}, headers={"Cache-Control": "private, no-store"})
 
 
 @API_V1_AUTH_ROUTER.get("/sub2api/runtime")

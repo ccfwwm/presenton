@@ -3,6 +3,7 @@ export type Sub2ApiAccount = {
   email: string | null;
   balance: number | string | null;
   recharge_url: string | null;
+  workbench_url?: string | null;
 };
 
 export async function loadSub2ApiAccount(): Promise<Sub2ApiAccount | null> {

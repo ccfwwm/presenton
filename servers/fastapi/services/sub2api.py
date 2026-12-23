@@ -9,6 +9,10 @@ from urllib.parse import urlencode
 
 import httpx
 from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from models.sql.key_value import KeyValueSqlModel
 
 
 def _env(name: str, default: str = "") -> str:
@@ -128,6 +132,12 @@ async def authorized(user) -> bool:
     return str(profile["user_id"]) == user.sub2api_subject
 
 
+async def user_preferences(session: AsyncSession, user) -> dict:
+    key = f"sub2api-model-preferences:{user.id}"
+    record = await session.scalar(select(KeyValueSqlModel).where(KeyValueSqlModel.key == key))
+    return record.value if record and isinstance(record.value, dict) else {}
+
+
 @dataclass(frozen=True)
 class GatewayConfig:
     base_url: str
@@ -137,36 +147,41 @@ class GatewayConfig:
     image_key: str | None
 
 
-async def gateway(grant: str) -> GatewayConfig:
+async def model_catalog(grant: str) -> list[dict]:
     groups = await _request("GET", "/api/v1/creative-studio/groups", grant=grant)
-    wanted = _env("SUB2API_GROUP_ID")
-    requested = _env("SUB2API_MODEL")
-    image = _env("SUB2API_IMAGE_MODEL")
-    text_choice = image_choice = None
+    catalog = []
     for group in groups or []:
         gid = str(group["id"])
-        if wanted and gid != wanted:
-            continue
-        platform = group.get("platform")
-        if platform not in ("openai", "composite", "grok", "deepseek"):
-            continue
         listing = await _request("GET", f"/api/v1/creative-studio/groups/{gid}/models", grant=grant)
-        for item in listing:
-            name = item.get("id", "")
-            if not name or re.search(r"audio|video|embed|whisper|rerank|moderation|tts|sora", name, re.I):
-                continue
-            if re.match(r"^gpt-image-[\w.-]+$", name, re.I):
-                if not image_choice and (not image or image == name):
-                    image_choice = (gid, name)
-            elif not re.search(r"image|vision|nano-banana", name, re.I):
-                if not text_choice and (not requested or requested == name) and re.match(
-                    r"^(?:gpt-[456]|o[134]|deepseek[-.]|grok[-.]|qwen[-.]|kimi[-.]|glm[-.]|doubao[-.]|gemini[-.])", name, re.I
-                ):
-                    text_choice = (gid, name)
-        if text_choice and image_choice:
-            break
+        catalog.extend({"group_id": gid, "group_name": group.get("name", gid), "rate_multiplier": group.get("rate_multiplier"), "image_rate_multiplier": group.get("image_rate_multiplier"), "image_price_1k": group.get("image_price_1k"), "id": item.get("id", ""), "name": item.get("name") or item.get("id", "")} for item in listing or [] if item.get("id"))
+    return catalog
+
+
+def _is_image_model(name: str) -> bool:
+    return bool(re.match(r"^gpt-image-[\w.-]+$", name, re.I))
+
+
+def _is_text_model(name: str) -> bool:
+    return bool(re.match(r"^(?:gpt-[456]|o[134]|deepseek[-.]|grok[-.]|qwen[-.]|kimi[-.]|glm[-.]|doubao[-.]|gemini[-.])", name, re.I)) and not re.search(r"image|vision|nano-banana|audio|video|whisper|rerank|moderation|tts|sora", name, re.I)
+
+
+def default_model_preferences(catalog: list[dict]) -> dict:
+    text_models = [item for item in catalog if _is_text_model(item["id"])]
+    image_models = [item for item in catalog if _is_image_model(item["id"])]
+    text = next((item for item in text_models if item["id"].casefold() == "gpt-6.3-astra" and item.get("rate_multiplier") == 0.3), None)
+    text = text or next(iter(text_models), None)
+    image = next((item for item in image_models if item.get("image_price_1k") == 0.04 or item.get("image_rate_multiplier") == 0.04), None)
+    image = image or next(iter(image_models), None)
+    return {"text_group_id": text["group_id"] if text else "", "text_model": text["id"] if text else "", "image_group_id": image["group_id"] if image else "", "image_model": image["id"] if image else ""}
+
+
+async def gateway(grant: str, preferences: dict | None = None) -> GatewayConfig:
+    catalog = await model_catalog(grant)
+    choices = {**default_model_preferences(catalog), **(preferences or {})}
+    text_choice = next((item for item in catalog if item["group_id"] == str(choices.get("text_group_id")) and item["id"] == choices.get("text_model") and _is_text_model(item["id"])), None)
+    image_choice = next((item for item in catalog if item["group_id"] == str(choices.get("image_group_id")) and item["id"] == choices.get("image_model") and _is_image_model(item["id"])), None)
     if not text_choice:
-        raise HTTPException(status_code=403, detail="当前分组未授权可用的文本模型，请在 Sub2API 检查分组与额度")
+        raise HTTPException(status_code=403, detail="当前分组未授权所选文本模型，请重新选择可用模型")
 
     async def key(gid: str) -> str:
         payload = await _request("POST", f"/api/v1/creative-studio/groups/{gid}/key?create=1", grant=grant)
@@ -174,8 +189,8 @@ async def gateway(grant: str) -> GatewayConfig:
             raise HTTPException(status_code=403, detail="无法获取当前用户的分组专用 Key")
         return payload["key"]
 
-    text_key = await key(text_choice[0])
+    text_key = await key(text_choice["group_id"])
     image_key = None
     if image_choice:
-        image_key = text_key if image_choice[0] == text_choice[0] else await key(image_choice[0])
-    return GatewayConfig(f"{origin()}/v1", text_key, text_choice[1], image_choice[1] if image_choice else None, image_key)
+        image_key = text_key if image_choice["group_id"] == text_choice["group_id"] else await key(image_choice["group_id"])
+    return GatewayConfig(f"{origin()}/v1", text_key, text_choice["id"], image_choice["id"] if image_choice else None, image_key)

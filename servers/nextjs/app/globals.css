@@ -32,6 +32,17 @@ body {
   font-family: var(--font-manrope), var(--font-syne), sans-serif;
 }
 
+html.dark body { background: #0d111b; color: #eef1f7; color-scheme: dark; }
+html.dark .bg-white,
+html.dark [class*="bg-[#F"],
+html.dark [class*="bg-[#E"],
+html.dark [class*="bg-[#D"] { background-color: #151b28 !important; }
+html.dark [class*="text-[#1"],
+html.dark [class*="text-[#3"],
+html.dark [class*="text-black"] { color: #eef1f7 !important; }
+html.dark [class*="border-[#E"],
+html.dark [class*="border-[#D"] { border-color: #30394a !important; }
+
 /* Deck font, scoped to slide content. Set by applyPresentationThemeToElement;
    when the variable is unset the declaration is invalid and the element
    inherits its parent's font. */

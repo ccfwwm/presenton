@@ -17,7 +17,7 @@ import { LegacyPresentationsTable } from "@/app/(presentation-generator)/(dashbo
 import { PresentationGenerationApi } from "@/app/(presentation-generator)/services/api/presentation-generation";
 import Link from "next/link";
 import Image from "next/image";
-import { Loader2 } from "lucide-react";
+import { LayoutDashboard, Loader2 } from "lucide-react";
 import { trackEvent, MixpanelEvent } from "@/utils/mixpanel";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -28,9 +28,8 @@ import { sanitizeAnalyticsError } from "@/utils/analytics";
 import { IMAGE_PROVIDERS, LLM_PROVIDERS } from "@/utils/providerConstants";
 import { BlankPresentationDialog } from "./BlankPresentationDialog";
 import styles from "./dashboardMotion.module.css";
+import { formatSub2ApiBalance, loadSub2ApiAccount, type Sub2ApiAccount } from "@/utils/sub2apiAccount";
 
-const GITHUB_REPOSITORY_URL = "https://github.com/presenton/presenton";
-const DISCORD_INVITE_URL = "https://discord.com/invite/9ZsKKxudNE";
 const APP_UPDATE_URL = "https://presenton.ai/download";
 
 const actionCardBase =
@@ -211,16 +210,6 @@ const sortPresentationsNewestFirst = (presentations: PresentationResponse[]) =>
     );
   });
 
-function formatGitHubStars(stars: number) {
-  if (stars >= 1_000_000) {
-    return `${(stars / 1_000_000).toFixed(1).replace(/\.0$/, "")}m`;
-  }
-  if (stars >= 1_000) {
-    return `${(stars / 1_000).toFixed(1).replace(/\.0$/, "")}k`;
-  }
-  return stars.toLocaleString();
-}
-
 function DashboardHeader() {
   const t = useTranslations("dashboard");
   const tNav = useTranslations("nav");
@@ -229,6 +218,7 @@ function DashboardHeader() {
     (state: RootState) => state.userConfig.llm_config,
   );
   const [isElectronApp, setIsElectronApp] = useState(false);
+  const [account, setAccount] = useState<Sub2ApiAccount | null>(null);
 
   const textProvider = LLM_PROVIDERS[llmConfig.LLM || "openai"];
   const imageProvider = llmConfig.DISABLE_IMAGE_GENERATION
@@ -241,11 +231,11 @@ function DashboardHeader() {
 
   useEffect(() => {
     setIsElectronApp(Boolean(window.electron));
-
-    let isMounted = true;
+    let active = true;
+    void loadSub2ApiAccount().then((value) => { if (active) setAccount(value); });
 
     return () => {
-      isMounted = false;
+      active = false;
     };
   }, []);
 
@@ -302,53 +292,12 @@ function DashboardHeader() {
 
             <DashboardHeaderDivider />
 
-            <Link
-              href={DISCORD_INVITE_URL}
-              target="_blank"
-              rel="noreferrer"
-              className={`${dashboardHeaderPill} h-[29.6px] gap-[8.8px] p-1.5`}
-              onClick={() =>
-                trackEvent(MixpanelEvent.Navigation, {
-                  from: pathname,
-                  to: DISCORD_INVITE_URL,
-                  source: "dashboard_header_discord",
-                })
-              }
-            >
-              <Image
-                src={dashboardHeaderAsset("discord.svg")}
-                alt=""
-                aria-hidden="true"
-                width={18}
-                height={18}
-                className="h-[17.6px] w-[17.6px] shrink-0"
-              />
-              <span className="font-syne text-sm font-normal leading-normal tracking-[-0.14px] text-[#191919]">
-                {t("joinDiscord")}
-              </span>
-            </Link>
-            <DashboardHeaderDivider />
-            <Link
-              href={GITHUB_REPOSITORY_URL}
-              target="_blank"
-              rel="noreferrer"
-              className={`${dashboardHeaderPill} h-[29.6px] gap-[8.8px] p-1.5`}
-              onClick={() =>
-                trackEvent(MixpanelEvent.Navigation, {
-                  from: pathname,
-                  to: GITHUB_REPOSITORY_URL,
-                  source: "dashboard_header_github",
-                })
-              }
-            >
-              <Image
-                src={dashboardHeaderAsset("github.svg")}
-                alt=""
-                aria-hidden="true"
-                width={18}
-                height={18}
-                className="h-[17.6px] w-[17.6px] shrink-0"
-              />
+            {account?.email && <span className="max-w-40 truncate text-xs text-[#4A4A4A]">{account.email}</span>}
+            {account && <span className="whitespace-nowrap text-xs text-[#555]">余额 ${formatSub2ApiBalance(account.balance)}</span>}
+            {account?.recharge_url && <a href={account.recharge_url} target="_blank" rel="noreferrer" className="whitespace-nowrap rounded-full bg-[#7A5AF8] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#6845df]">充值</a>}
+            <Link href={account?.workbench_url || "/dashboard"} className={dashboardHeaderPill + " h-[29.6px] gap-2 px-2.5"}>
+              <LayoutDashboard className="h-4 w-4 text-[#6847F4]" aria-hidden="true" />
+              <span className="font-syne text-sm font-medium text-[#191919]">工作台入口</span>
             </Link>
           </div>
 

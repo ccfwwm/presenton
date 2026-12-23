@@ -316,6 +316,7 @@
   "upload": {
     "heroTitle": "把想法变成演示文稿",
     "heroSubtitle": "使用 AI 将提示词或文档整理成演示文稿",
+    "history": { "title": "最近创作", "more": "查看更多", "untitled": "未命名演示文稿" },
     "communityDesign": "社区设计",
     "header": {
       "dashboardAria": "Presenton 工作台",
@@ -512,136 +513,136 @@
   },
   "editor": {
     "tools": {
-      "label": "Editor tools",
-      "ai": "AI",
-      "blocks": "Blocks",
-      "texts": "Texts",
-      "charts": "Charts",
-      "infograph": "Infograph",
-      "tables": "Tables",
-      "images": "Images",
-      "shapes": "Shapes"
+      "label": "编辑工具",
+      "ai": "AI 助手",
+      "blocks": "组件",
+      "texts": "文本",
+      "charts": "图表",
+      "infograph": "信息图",
+      "tables": "表格",
+      "images": "图片",
+      "shapes": "形状"
     },
     "header": {
-      "export": "Export",
-      "exportAs": "Export as",
-      "exporting": "Exporting {format}",
-      "exportHint": "Your presentation is being exported. This may take a moment.",
-      "exportComplete": "Export complete",
-      "exportDownloaded": "Your {format} file has been downloaded.",
-      "exportFailed": "Export failed",
-      "exportRetry": "We are having trouble exporting your presentation. Please try again.",
-      "title": "Presentation title",
-      "presentation": "Presentation",
-      "rename": "Rename presentation",
-      "saveTitle": "Save title",
-      "cancelTitle": "Cancel editing title",
-      "saveHint": "Save · Enter",
-      "cancelHint": "Cancel · Esc",
-      "selectionOn": "Element selection is on",
-      "selectionHint": "Click a slide element to add it to AI chat",
-      "selectToEdit": "Select to edit",
-      "regenerate": "Regenerate",
-      "regeneratePresentation": "Regenerate presentation",
-      "regenerateTooltip": "Regenerate Presentation",
-      "waitForGeneration": "Wait until generation finishes",
-      "onlyAiRegenerate": "Only AI-generated presentations can be regenerated",
-      "undo": "Undo",
-      "redo": "Redo",
-      "present": "Present",
-      "cancel": "Cancel",
-      "confirmRegenerate": "Regenerate Presentation?",
-      "regenerateWarning": "This will replace the current slides with a newly generated version and clear undo history. Your current edits may be lost.",
-      "regenerateFailed": "Regeneration failed",
-      "tryAgain": "Please try again."
+      "export": "导出",
+      "exportAs": "导出格式",
+      "exporting": "正在导出{format}",
+      "exportHint": "正在导出演示文稿，请稍候。",
+      "exportComplete": "导出完成",
+      "exportDownloaded": "已下载{format}文件。",
+      "exportFailed": "导出失败",
+      "exportRetry": "导出演示文稿时遇到问题，请重试。",
+      "title": "演示文稿标题",
+      "presentation": "演示文稿",
+      "rename": "重命名演示文稿",
+      "saveTitle": "保存标题",
+      "cancelTitle": "取消编辑标题",
+      "saveHint": "保存 · Enter",
+      "cancelHint": "取消 · Esc",
+      "selectionOn": "元素选择已开启",
+      "selectionHint": "点击页面元素，将其添加到 AI 对话",
+      "selectToEdit": "选择并编辑",
+      "regenerate": "重新生成",
+      "regeneratePresentation": "重新生成演示文稿",
+      "regenerateTooltip": "重新生成演示文稿",
+      "waitForGeneration": "请等待生成完成",
+      "onlyAiRegenerate": "只有 AI 生成的演示文稿可以重新生成",
+      "undo": "撤销",
+      "redo": "重做",
+      "present": "放映",
+      "cancel": "取消",
+      "confirmRegenerate": "重新生成演示文稿？",
+      "regenerateWarning": "此操作会用新版本替换当前页面并清空撤销记录，当前编辑可能会丢失。",
+      "regenerateFailed": "重新生成失败",
+      "tryAgain": "请重试。"
     },
     "shortcuts": {
-      "title": "Keyboard shortcuts",
-      "tooltip": "Keyboard shortcuts (?)",
-      "description": "Work faster while the slide canvas is active. Shortcuts pause while you are typing in a text field.",
-      "platform": "Shortcut platform",
-      "showing": "Showing shortcuts for {platform}.",
-      "windowsAndLinux": "Windows and Linux",
-      "keys": "{label} shortcut",
-      "or": "or",
+      "title": "键盘快捷键",
+      "tooltip": "键盘快捷键 (?)",
+      "description": "在页面画布中使用快捷键提升效率。输入文本时快捷键会暂停。",
+      "platform": "快捷键平台",
+      "showing": "当前显示{platform}快捷键。",
+      "windowsAndLinux": "Windows 和 Linux",
+      "keys": "{label}快捷键",
+      "or": "或",
       "sections": {
         "selection": {
-          "title": "Selection",
-          "description": "Select and organize objects on the active slide."
+          "title": "选择",
+          "description": "选择并整理当前页面中的对象。"
         },
         "editing": {
-          "title": "Editing",
-          "description": "Common editing commands for slide objects."
+          "title": "编辑",
+          "description": "编辑页面对象的常用操作。"
         },
         "arrange": {
-          "title": "Arrange",
-          "description": "Change the selected object’s layer position."
+          "title": "排列",
+          "description": "调整所选对象的图层顺序。"
         },
         "navigation": {
-          "title": "Slide navigation",
-          "description": "Move between slides without leaving the canvas."
+          "title": "页面导航",
+          "description": "无需离开画布即可切换页面。"
         },
         "help": {
-          "title": "Help",
-          "description": "Quickly return to this reference."
+          "title": "帮助",
+          "description": "快速查看快捷键说明。"
         }
       },
       "items": {
         "multi-select": {
-          "label": "Add to selection",
-          "description": "Hold Shift while clicking to add or remove an object."
+          "label": "添加到选择",
+          "description": "按住 Shift 并单击对象，可将其加入或移出选择。"
         },
         "group": {
-          "label": "Group objects",
-          "description": "Combine two or more selected objects into one group."
+          "label": "组合对象",
+          "description": "将两个或多个所选对象合并为一个组。"
         },
         "delete": {
-          "label": "Delete selection",
-          "description": "Remove the selected object or objects from the slide."
+          "label": "删除所选对象",
+          "description": "从页面中移除所选对象。"
         },
         "undo": {
-          "label": "Undo",
-          "description": "Undo the last change made on the active slide."
+          "label": "撤销",
+          "description": "撤销对当前页面所做的上一步更改。"
         },
         "redo": {
-          "label": "Redo",
-          "description": "Restore the most recently undone slide change."
+          "label": "重做",
+          "description": "恢复最近撤销的页面更改。"
         },
         "copy": {
-          "label": "Copy selection",
-          "description": "Copy the selected object or objects."
+          "label": "复制所选对象",
+          "description": "复制当前选择的一个或多个对象。"
         },
         "paste": {
-          "label": "Paste",
-          "description": "Paste copied objects with a small position offset."
+          "label": "粘贴",
+          "description": "粘贴已复制对象，并稍微偏移其位置。"
         },
         "bring-forward": {
-          "label": "Bring forward",
-          "description": "Move the selected object forward by one layer."
+          "label": "上移一层",
+          "description": "将所选对象向前移动一个图层。"
         },
         "bring-to-front": {
-          "label": "Bring to front",
-          "description": "Move the selected object above every other object."
+          "label": "置于顶层",
+          "description": "将所选对象移到所有对象上方。"
         },
         "send-backward": {
-          "label": "Send backward",
-          "description": "Move the selected object backward by one layer."
+          "label": "下移一层",
+          "description": "将所选对象向后移动一个图层。"
         },
         "send-to-back": {
-          "label": "Send to back",
-          "description": "Move the selected object behind every other object."
+          "label": "置于底层",
+          "description": "将所选对象移到所有对象下方。"
         },
         "previous-slide": {
-          "label": "Previous slide",
-          "description": "Open the slide before the active slide."
+          "label": "上一页",
+          "description": "打开当前页面的上一页。"
         },
         "next-slide": {
-          "label": "Next slide",
-          "description": "Open the slide after the active slide."
+          "label": "下一页",
+          "description": "打开当前页面的下一页。"
         },
         "shortcut-help": {
-          "label": "Keyboard shortcuts",
-          "description": "Open this keyboard-shortcuts guide."
+          "label": "键盘快捷键",
+          "description": "打开键盘快捷键说明。"
         }
       }
     }
@@ -803,20 +804,20 @@
     }
   },
   "dashboard": {
-    "heading": "Dashboard",
-    "joinDiscord": "Join Discord",
-    "updateApp": "Update Presenton",
-    "actions": "Actions",
-    "createNew": "Create new Presentation",
-    "createNewAria": "Create new presentation",
-    "creating": "Creating...",
-    "blank": "Blank Presentation",
-    "createBlankAria": "Create blank presentation",
-    "creatingBlankAria": "Creating blank presentation",
-    "decks": "Decks",
-    "gridView": "Grid view",
-    "listView": "List view",
-    "tryAgain": "Try again",
+    "heading": "工作台",
+    "joinDiscord": "工作台入口",
+    "updateApp": "更新 Presenton",
+    "actions": "开始创作",
+    "createNew": "新建演示文稿",
+    "createNewAria": "新建演示文稿",
+    "creating": "正在创建…",
+    "blank": "空白演示文稿",
+    "createBlankAria": "创建空白演示文稿",
+    "creatingBlankAria": "正在创建空白演示文稿",
+    "decks": "创作历史",
+    "gridView": "网格视图",
+    "listView": "列表视图",
+    "tryAgain": "重试",
     "empty": {
       "aria": "Create your first presentation",
       "title": "No presentations yet.",
@@ -886,6 +887,7 @@
   },
   "settings": {
     "heading": "设置",
+    "preferencesTheme": { "title": "外观主题", "description": "为工作台选择浅色或深色显示。", "dark": "深色模式", "light": "浅色模式" },
     "save": "保存设置",
     "saving": "正在保存设置…",
     "savedTitle": "设置已保存",
@@ -899,7 +901,14 @@
       "account": "账号",
       "review": "查看当前账号、余额和充值入口。",
       "signedInAs": "当前账号",
-      "signOutBody": "退出当前 Presenton 会话。"
+      "signOutBody": "退出当前 Presenton 会话。",
+      "modelsTitle": "生成模型",
+      "modelsDescription": "模型选择仅显示当前账号分组授权的选项，生成用量仍由 Sub2API 记录和计费。",
+      "textModel": "对话模型",
+      "imageModel": "生图模型",
+      "loadingModels": "正在读取可用模型…",
+      "saveModels": "保存模型设置",
+      "savingModels": "正在保存…"
     },
     "providerRequired": {
       "title": "Choose a text provider to continue",
