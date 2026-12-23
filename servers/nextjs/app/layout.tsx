@@ -39,7 +39,7 @@ export const metadata: Metadata = {
         url: "https://presenton.ai/presenton-feature-graphics.png",
         width: 1200,
         height: 630,
-        alt: "Presenton Logo",
+        alt: "词元PPT标志",
       },
     ],
     type: "website",

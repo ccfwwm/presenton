@@ -8,7 +8,7 @@
 
 Sub2API 必须登记 `presenton=https://ppt.aicodeme.xyz`，并将回调路径固定为 `/api/v1/auth/sub2api/callback`。Canvas 使用独立的 `canvas` application 标识。
 
-从设置页退出会清除 Presenton 会话，撤销本应用的授权，并跳到 Sub2API 退出当前登录。画布有独立的授权，在共享设备上也需要从画布退出。Sub2API v1.5.7 用户从登录页面转为注册后，如果进入控制台，可点击「PPT 创作」重新发起授权。
+从设置页退出会清除词元PPT会话，撤销本应用的授权，并跳到 Sub2API 退出当前登录。画布有独立的授权，在共享设备上也需要从画布退出。Sub2API v1.5.7 用户从登录页面转为注册后，如果进入控制台，可点击「词元PPT」重新发起授权。
 
 ## 模型调用
 
