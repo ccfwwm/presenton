@@ -170,7 +170,7 @@ def default_model_preferences(catalog: list[dict]) -> dict:
     image_models = [item for item in catalog if _is_image_model(item["id"])]
     text = next((item for item in text_models if item["id"].casefold() == "gpt-6.3-astra" and item.get("rate_multiplier") == 0.3), None)
     text = text or next(iter(text_models), None)
-    image = next((item for item in image_models if item.get("image_price_1k") == 0.04 or item.get("image_rate_multiplier") == 0.04), None)
+    image = next((item for item in image_models if item.get("image_price_1k") == 0.04 and item.get("image_rate_multiplier") in (None, 1)), None)
     image = image or next(iter(image_models), None)
     return {"text_group_id": text["group_id"] if text else "", "text_model": text["id"] if text else "", "image_group_id": image["group_id"] if image else "", "image_model": image["id"] if image else ""}
 

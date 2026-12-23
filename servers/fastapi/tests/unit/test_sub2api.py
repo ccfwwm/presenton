@@ -10,6 +10,8 @@ def test_model_defaults_choose_requested_rate_when_available():
     catalog = [
         {"group_id": "1", "id": "gpt-6.3-astra", "rate_multiplier": 0.3},
         {"group_id": "2", "id": "gpt-6.3-astra", "rate_multiplier": 1.0},
+        {"group_id": "4", "id": "gpt-image-2", "image_rate_multiplier": 0.04},
+        {"group_id": "5", "id": "gpt-image-2", "image_price_1k": 0.04, "image_rate_multiplier": 2},
         {"group_id": "3", "id": "gpt-image-2.6", "image_price_1k": 0.04},
     ]
 

@@ -253,12 +253,17 @@ async def save_sub2api_models(
         preferences = await request.json()
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid model preferences") from None
+    if not isinstance(preferences, dict):
+        raise HTTPException(status_code=400, detail="Invalid model preferences")
     catalog = await sub2api.model_catalog(user.sub2api_grant)
     text = next((item for item in catalog if item["group_id"] == str(preferences.get("text_group_id")) and item["id"] == preferences.get("text_model") and sub2api._is_text_model(item["id"])), None)
     image = next((item for item in catalog if item["group_id"] == str(preferences.get("image_group_id")) and item["id"] == preferences.get("image_model") and sub2api._is_image_model(item["id"])), None)
-    if not text or not image:
+    needs_image = any(sub2api._is_image_model(item["id"]) for item in catalog)
+    if not text or (not image and (needs_image or preferences.get("image_model") or preferences.get("image_group_id"))):
         raise HTTPException(status_code=403, detail="所选模型不在当前账号可用目录中")
-    value = {"text_group_id": text["group_id"], "text_model": text["id"], "image_group_id": image["group_id"], "image_model": image["id"]}
+    value = {"text_group_id": text["group_id"], "text_model": text["id"]}
+    if image:
+        value.update(image_group_id=image["group_id"], image_model=image["id"])
     key = _sub2api_preferences_key(user)
     record = await session.scalar(select(KeyValueSqlModel).where(KeyValueSqlModel.key == key))
     if record:
