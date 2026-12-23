@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { LanguageType, PresentationConfig } from "../type";
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Check,
   ChevronUp,
@@ -276,6 +276,13 @@ const LanguageSelect: React.FC<{
   compact?: boolean;
 }> = ({ value, onValueChange, open, onOpenChange, compact = false }) => {
   const t = useTranslations("upload.config");
+  const locale = useLocale();
+  const label = (language: string) => {
+    if (language === LanguageType.Auto) return t("autoEnglish");
+    if (locale === "zh" && language === LanguageType.ChineseSimplified) return "简体中文";
+    if (locale === "zh" && language === LanguageType.ChineseTraditional) return "繁體中文";
+    return language;
+  };
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
     <PopoverTrigger asChild>
@@ -307,7 +314,7 @@ const LanguageSelect: React.FC<{
                 : "text-xs font-medium min-[1800px]:text-sm min-[2200px]:text-base",
             )}
           >
-            {value === LanguageType.Auto ? t("autoEnglish") : value || t("selectLanguage")}
+            {value ? label(value) : t("selectLanguage")}
           </span>
           {compact && (
             <Image src="/generate/chevron-right.svg" alt="" width={14} height={14} className="rotate-90" />
@@ -335,6 +342,7 @@ const LanguageSelect: React.FC<{
               <CommandItem
                 key={language}
                 value={language}
+                keywords={[label(language)]}
                 role="option"
                 onSelect={(currentValue) => {
                   onValueChange(currentValue);
@@ -348,7 +356,7 @@ const LanguageSelect: React.FC<{
                     value === language ? "opacity-100" : "opacity-0",
                   )}
                 />
-                {language}
+                {label(language)}
               </CommandItem>
             ))}
           </CommandGroup>

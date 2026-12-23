@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { getApiUrl } from "@/utils/api";
 import { useTheme } from "next-themes";
 import { Moon, Sun } from "lucide-react";
-import { formatSub2ApiBalance, loadSub2ApiAccount, type Sub2ApiAccount } from "@/utils/sub2apiAccount";
+import { openRecharge, formatSub2ApiBalance, loadSub2ApiAccount, type Sub2ApiAccount } from "@/utils/sub2apiAccount";
 
 import LogoutButton from "@/components/Auth/LogoutButton";
 
@@ -137,7 +137,7 @@ export default function UserAccountSettings({
                     {accountInfo?.username && accountInfo.email && accountInfo.email !== accountInfo.username &&
                       <span className="block truncate text-xs font-normal">{accountInfo.email}</span>}
                   </p>
-                  {accountInfo && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#555]"><span>余额 ${formatSub2ApiBalance(accountInfo.balance)}</span>{accountInfo.recharge_url && <a href={accountInfo.recharge_url} target="_blank" rel="noreferrer" className="rounded-full bg-[#7C51F8] px-3 py-1.5 font-semibold text-white hover:bg-[#6d46e6]">充值</a>}</div>}
+                  {accountInfo && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#555]"><span>余额 ${formatSub2ApiBalance(accountInfo.balance)}</span>{accountInfo.recharge_url && <a href={accountInfo.recharge_url} onClick={openRecharge} className="rounded-full bg-[#7C51F8] px-3 py-1.5 font-semibold text-white hover:bg-[#6d46e6]">充值</a>}</div>}
                 </div>
               </div>
 
