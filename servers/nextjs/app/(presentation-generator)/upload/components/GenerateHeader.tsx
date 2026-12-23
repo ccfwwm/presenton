@@ -7,7 +7,6 @@ import Image from "next/image";
 import { useSelector } from "react-redux";
 import { useTranslations } from "next-intl";
 import type { RootState } from "@/store/store";
-import { IMAGE_PROVIDERS, LLM_PROVIDERS } from "@/utils/providerConstants";
 import Wrapper from "@/components/Wrapper";
 
 export default function GenerateHeader() {
@@ -17,13 +16,9 @@ export default function GenerateHeader() {
   const config = useSelector((state: RootState) => state.userConfig.llm_config);
   const [stars, setStars] = useState<number | null>(null);
   const [accountInfo, setAccountInfo] = useState<Sub2ApiAccount | null>(null);
-  const providers = [LLM_PROVIDERS[config.LLM || "openai"], config.DISABLE_IMAGE_GENERATION ? undefined : IMAGE_PROVIDERS[config.IMAGE_PROVIDER || ""]].filter((provider) => Boolean(provider?.icon));
 
   useEffect(() => {
     void loadSub2ApiAccount().then(setAccountInfo);
-    const controller = new AbortController();
-    fetch("/api/github-stars", { signal: controller.signal }).then((response) => response.ok ? response.json() : null).then((data) => { if (typeof data?.stars === "number") setStars(data.stars); }).catch(() => {});
-    return () => controller.abort();
   }, []);
 
   return (
