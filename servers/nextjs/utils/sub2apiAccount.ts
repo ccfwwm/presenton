@@ -19,7 +19,7 @@ export async function loadSub2ApiAccount(): Promise<Sub2ApiAccount | null> {
   }
 }
 
-export function openRecharge(event: React.MouseEvent<HTMLAnchorElement>) {
+export function openRecharge(event: MouseEvent<HTMLAnchorElement>) {
   if (window.parent === window) return;
   event.preventDefault();
   window.parent.postMessage({ type: "creative-studio:purchase" }, event.currentTarget.origin);
@@ -30,3 +30,5 @@ export function formatSub2ApiBalance(balance: Sub2ApiAccount["balance"]): string
   const value = Number(balance);
   return Number.isFinite(value) ? value.toFixed(2) : String(balance);
 }
+import type { MouseEvent } from "react";
+
