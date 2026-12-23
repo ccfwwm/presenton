@@ -23,6 +23,8 @@ def _has_column(table_name: str, column_name: str) -> bool:
 
 
 def upgrade() -> None:
+    if not sa.inspect(op.get_bind()).has_table("user"):
+        return
     if not _has_column("user", "sub2api_subject"):
         op.add_column("user", sa.Column("sub2api_subject", sa.String(length=255), nullable=True))
         op.create_index("ix_user_sub2api_subject", "user", ["sub2api_subject"], unique=True)

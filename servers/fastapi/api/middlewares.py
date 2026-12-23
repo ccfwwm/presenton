@@ -65,7 +65,8 @@ _PRIVILEGED_ROUTES: tuple[tuple[str, PathMatcher, str], ...] = (
 
 class UserConfigEnvUpdateMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        update_env_with_user_config()
+        if not sub2api.enabled():
+            update_env_with_user_config()
         return await call_next(request)
 
 
@@ -181,13 +182,15 @@ class SessionAuthMiddleware(BaseHTTPMiddleware):
                 try:
                     if not await sub2api.authorized(user):
                         return JSONResponse(status_code=401, content={"detail": "Sub2API session expired"})
-                    if request.method != "GET" or "stream" in path or "generate" in path:
+                    if (path.endswith("/sub2api/runtime") or "/stream/" in path or path.endswith("/generate")
+                            or (request.method == "POST" and not path.endswith(("/export", "/duplicate", "/upload")))):
                         gateway = await sub2api.gateway(user.sub2api_grant)
                 except Exception as exc:
                     status_code = getattr(exc, "status_code", 502)
                     detail = getattr(exc, "detail", "Sub2API gateway is unavailable")
                     return JSONResponse(status_code=status_code, content={"detail": detail})
-            if sub2api.enabled() and gateway is not None:
+            if gateway is not None:
+                request.state.sub2api_gateway = gateway
                 gateway_env = dict(os.environ)
                 gateway_env.update({
                     "LLM": "litellm",

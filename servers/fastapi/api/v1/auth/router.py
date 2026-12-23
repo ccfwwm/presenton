@@ -192,6 +192,24 @@ async def sub2api_callback(
     return response
 
 
+@API_V1_AUTH_ROUTER.get("/sub2api/runtime")
+async def sub2api_runtime(request: Request):
+    gateway = getattr(request.state, "sub2api_gateway", None)
+    if not gateway:
+        raise HTTPException(status_code=404, detail="Sub2API authentication is disabled")
+    return JSONResponse({
+        "configured": True,
+        "config": {
+            "LLM": "litellm",
+            "LITELLM_BASE_URL": gateway.base_url,
+            "LITELLM_MODEL": gateway.model,
+            "DISABLE_IMAGE_GENERATION": not gateway.image_model,
+            "IMAGE_PROVIDER": "openai_compatible" if gateway.image_model else None,
+            "OPENAI_COMPAT_IMAGE_MODEL": gateway.image_model,
+        },
+    }, headers={"Cache-Control": "private, no-store"})
+
+
 @API_V1_AUTH_ROUTER.get("/verify")
 async def verify_session(
     request: Request,

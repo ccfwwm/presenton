@@ -225,6 +225,7 @@ export function ConfigurationInitializer({ children }: { children: React.ReactNo
       return;
     }
 
+    let externalAuth = false;
     let authenticatedRole: "admin" | "user" | null = null;
     try {
       const res = await fetch(getApiUrl('/api/v1/auth/status'), {
@@ -233,6 +234,7 @@ export function ConfigurationInitializer({ children }: { children: React.ReactNo
       if (!res.ok) throw new Error(`auth status returned ${res.status}`);
       const data = await res.json();
       if (data.authenticated) {
+        externalAuth = Boolean(data.external_auth);
         authenticatedRole = data.role === 'admin' ? 'admin' : data.role === 'user' ? 'user' : null;
       }
       if (!authenticatedRole) throw new Error('Authenticated role is required');
@@ -345,10 +347,16 @@ export function ConfigurationInitializer({ children }: { children: React.ReactNo
       }
     } else {
       try {
-        const res = await fetch("/api/runtime-config", {
+        const res = await fetch(externalAuth ? "/api/v1/auth/sub2api/runtime" : "/api/runtime-config", {
           cache: "no-store",
         });
-        if (!res.ok) throw new Error(`runtime-config returned ${res.status}`);
+        if (externalAuth && !res.ok) {
+          const error = await res.json().catch(() => ({}));
+          notify.error("无法获取可用模型", error.detail || "请检查词元互联账号授权。");
+          setIsLoading(false);
+          return;
+        }
+        if (!res.ok) throw new Error("runtime-config unavailable");
         const runtime = await res.json();
         const runtimeConfig = normalizeLLMConfig(
           (runtime.config || {}) as LLMConfig
