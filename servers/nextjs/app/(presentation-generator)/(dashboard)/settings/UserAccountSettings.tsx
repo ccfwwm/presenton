@@ -1,3 +1,5 @@
+"use client";
+
 import { UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -107,3 +109,4 @@ export default function UserAccountSettings({
     </div>
   );
 }
+
