@@ -1,20 +1,22 @@
 {
   "common": {
     "signingOut": "正在退出",
-    "close": "Close"
+    "close": "Close",
+    "cancel": "取消",
+    "continue": "继续"
   },
   "nav": {
-    "dashboard": "Dashboard",
-    "templates": "Templates",
-    "community": "Community",
-    "settings": "Settings",
-    "help": "Help",
-    "newPresentation": "New presentation",
-    "new": "New"
+    "dashboard": "工作台",
+    "templates": "模板",
+    "community": "社区",
+    "settings": "设置",
+    "help": "帮助",
+    "newPresentation": "新建演示文稿",
+    "new": "新建"
   },
   "sidebar": {
-    "ariaLabel": "Dashboard sidebar",
-    "navLabel": "Dashboard sections"
+    "ariaLabel": "工作台侧栏",
+    "navLabel": "工作区导航"
   },
   "admin": {
     "heading": "Administration",
@@ -312,136 +314,142 @@
     }
   },
   "upload": {
-    "heroTitle": "Turn Ideas into Slides",
-    "heroSubtitle": "Turn prompts or documents into presentations with AI",
-    "communityDesign": "Community design",
+    "heroTitle": "把想法变成演示文稿",
+    "heroSubtitle": "使用 AI 将提示词或文档整理成演示文稿",
+    "communityDesign": "社区设计",
     "header": {
-      "dashboardAria": "返回首页",
+      "dashboardAria": "Presenton 工作台",
       "configureAria": "账号设置",
-      "starAria": "Star Presenton on GitHub",
-      "discordAria": "Join Presenton on Discord",
-      "star": "Star",
-      "byok": "自带密钥",
+      "starAria": "GitHub 项目",
+      "discordAria": "社区交流",
+      "star": "GitHub",
+      "byok": "自备模型",
       "presenton": "Presenton"
     },
     "mode": {
-      "label": "Presentation Mode",
-      "groupAria": "Presentation mode",
-      "smart": "Smart",
-      "standard": "Standard",
-      "dialogTitle": "Choose a presentation mode",
-      "dialogDescription": "Compare Standard and Smart previews, then select a mode. Hover or focus a card to pause the other preview.",
-      "closeAria": "Close presentation modes",
-      "selectAria": "Select {mode}",
-      "previewAria": "{mode} preview",
-      "standardTitle": "YOUR CONTENT, YOUR TEMPLATE",
-      "standardLabel": "Standard mode",
-      "standardDescription": "places your text and images into the template you choose. The slide layout stays consistent as your content changes.",
-      "standardFeature1": "Uses built-in or custom templates",
-      "standardFeature2": "Follows the template's fixed layout",
-      "smartTitle": "DESIGNED AROUND YOUR CONTENT",
-      "smartLabel": "Smart mode",
-      "smartDescription": "arranges your text and images to suit each slide. The layout can change depending on what you want to present.",
-      "smartFeature1": "Creates layouts around your content",
-      "smartFeature2": "Adapts text and image placement"
+      "label": "演示文稿模式",
+      "groupAria": "演示文稿模式",
+      "smart": "智能",
+      "standard": "标准",
+      "dialogTitle": "选择演示文稿模式",
+      "dialogDescription": "比较标准模式与智能模式，然后选择适合的方式。",
+      "closeAria": "关闭模式选择",
+      "selectAria": "选择 {mode}",
+      "previewAria": "{mode} 预览",
+      "standardTitle": "沿用你的模板",
+      "standardLabel": "标准模式",
+      "standardDescription": "把内容放入所选模板，并保持版式一致。",
+      "standardFeature1": "使用内置或自定义模板",
+      "standardFeature2": "遵循模板版式",
+      "smartTitle": "根据内容设计",
+      "smartLabel": "智能模式",
+      "smartDescription": "根据每页内容调整文字、图片和布局。",
+      "smartFeature1": "围绕内容创建版式",
+      "smartFeature2": "灵活安排文字和图片"
     },
     "config": {
-      "slides": "{count} slides",
-      "autoSlides": "Auto slides",
-      "slidesCompact": "Slides {count}",
-      "slidesUnit": "slides",
-      "selectSlides": "Select Slides",
+      "slides": "{count} 页",
+      "autoSlides": "自动页数",
+      "slidesCompact": "{count} 页",
+      "slidesUnit": "页",
+      "selectSlides": "选择页数",
       "autoEnglish": "自动（英文）",
-      "selectLanguage": "选择语言",
-      "searchLanguage": "搜索语言",
-      "noLanguage": "No language found.",
-      "advancedSettings": "Advanced settings",
-      "closeAdvanced": "Close advanced settings",
-      "standard": "Standard",
-      "smart": "Smart"
+      "selectLanguage": "选择演示文稿语言",
+      "searchLanguage": "搜索语言…",
+      "noLanguage": "没有匹配的语言。",
+      "advancedSettings": "高级设置",
+      "closeAdvanced": "关闭高级设置",
+      "standard": "标准",
+      "smart": "智能",
+      "language": "演示文稿语言",
+      "tone": "语气",
+      "verbosity": "内容详细程度"
     },
     "advanced": {
-      "title": "Advanced Settings",
-      "description": "Adjust Presentation Behavior",
-      "save": "Save",
-      "writeInstructions": "Write instructions",
-      "instructionsPlaceholder": "Guide the AI: define audience, tone, key points, or constraints.",
-      "tone": "Tone",
-      "selectTone": "Select tone",
-      "verbosity": "Verbosity",
-      "selectVerbosity": "Select verbosity",
-      "includeToc": "Include Table of Content",
-      "titleSlide": "Title Slide",
-      "closeAdvanced": "Close advanced settings",
+      "title": "高级设置",
+      "description": "调整演示文稿生成方式",
+      "save": "保存",
+      "writeInstructions": "补充要求",
+      "instructionsPlaceholder": "说明受众、语气、重点和其他限制。",
+      "tone": "语气",
+      "selectTone": "选择语气",
+      "verbosity": "内容详略",
+      "selectVerbosity": "选择详略",
+      "includeToc": "添加目录页",
+      "titleSlide": "添加标题页",
+      "closeAdvanced": "关闭高级设置",
       "toneOptions": {
-        "default": "Default",
-        "casual": "Casual",
-        "professional": "Professional",
-        "funny": "Funny",
-        "educational": "Educational",
-        "salesPitch": "Sales pitch"
+        "default": "默认",
+        "casual": "轻松",
+        "professional": "专业",
+        "funny": "幽默",
+        "educational": "教育",
+        "salesPitch": "销售演示"
       },
       "verbosityOptions": {
-        "concise": "Concise",
-        "standard": "Standard",
-        "textHeavy": "Text-heavy"
+        "concise": "精炼",
+        "standard": "标准",
+        "textHeavy": "详细"
       }
     },
     "prompt": {
-      "label": "Presentation brief",
-      "placeholder": "Describe your topic, audience, and key points, or attach supporting documents.",
-      "removeReferenceAria": "Remove {label}"
+      "label": "演示文稿简介",
+      "placeholder": "描述主题、受众和要点，也可以上传参考文档。",
+      "removeReferenceAria": "移除 {label}",
+      "title": "演示文稿主题"
     },
     "attachments": {
-      "listAria": "Attached files",
-      "removeAria": "Remove {name}",
-      "attachMore": "Attach more ({count})",
-      "attach": "Attach files",
-      "generateAria": "Generate presentation",
-      "unsupportedTitle": "Some files are not supported",
-      "unsupportedBody": "Supported: Word, PowerPoint, spreadsheets, PDF/TXT, and image files.",
-      "limitTitle": "Maximum file limit reached",
-      "limitBody": "You can attach up to {count, plural, one {# file} other {# files}}. {dropped, plural, one {# file wasn't added.} other {# files weren't added.}}",
-      "duplicateTitle": "Already attached",
-      "duplicateBody": "Files that are already in the list were skipped.",
-      "selectedTitle": "Files selected",
-      "selectedBody": "{count, plural, one {# file has been added.} other {# files have been added.}}"
+      "listAria": "已上传文件",
+      "removeAria": "移除 {name}",
+      "attachMore": "继续添加（{count}）",
+      "attach": "上传文件",
+      "generateAria": "生成演示文稿",
+      "unsupportedTitle": "部分文件格式不受支持",
+      "unsupportedBody": "支持 Word、PowerPoint、电子表格、PDF、TXT 和图片。",
+      "limitTitle": "文件数量已达上限",
+      "limitBody": "最多可以上传 {count} 个文件。另有 {dropped} 个文件未添加。",
+      "duplicateTitle": "文件已添加",
+      "duplicateBody": "列表中已有的文件已跳过。",
+      "selectedTitle": "文件已选中",
+      "selectedBody": "已添加 {count} 个文件。"
     },
     "guide": {
-      "progress": "User guide · {current} of {total}",
-      "skip": "Skip guide",
-      "back": "Back",
-      "next": "Next",
-      "getStarted": "Get started",
-      "setupTitle": "Choose how your slides are designed",
-      "setupDescription": "Smart creates layouts around your content. Standard uses your chosen template. Set the slide count, language, and advanced settings beside the mode switch.",
-      "promptTitle": "Write your presentation brief",
-      "promptDescription": "Describe your topic, audience, and key points. Use the paperclip to attach supporting documents. Choose a language when working with documents.",
-      "designsTitle": "Choose an optional design reference",
-      "designsDescription": "Search Community designs, preview them with the eye button, then choose Use. The menu also lets you reuse a prompt. Browse All opens the full community library.",
-      "generateTitle": "Generate your presentation",
-      "generateDescription": "Select the purple arrow, or press Command/Ctrl + Enter in your brief. Smart opens your generated presentation; Standard starts with an outline and template selection. Press ? on this page to reopen this guide."
+      "progress": "使用指南 · {current}/{total}",
+      "skip": "跳过指南",
+      "back": "上一步",
+      "next": "下一步",
+      "getStarted": "开始使用",
+      "setupTitle": "选择幻灯片设计方式",
+      "setupDescription": "智能模式按内容设计版式，标准模式使用所选模板。也可以调整页数、语言和高级设置。",
+      "promptTitle": "写下演示文稿简介",
+      "promptDescription": "描述主题、受众和要点，也可以上传参考文档。",
+      "designsTitle": "选择可选设计参考",
+      "designsDescription": "搜索并预览社区设计，然后选择使用。",
+      "generateTitle": "生成演示文稿",
+      "generateDescription": "点击生成按钮，或按 Ctrl/Command+Enter。"
     },
     "notify": {
-      "communityError": "Could not select the community design",
-      "imageUnavailableTitle": "Image provider unavailable",
-      "imageUnavailableBody": "Unable to reach {provider} right now. Please check your API key/settings and try again.",
-      "languageRequiredTitle": "Language required",
-      "languageRequiredBody": "Please select a language.",
-      "languageRequiredDocsBody": "Please choose a language before processing uploaded documents.",
-      "inputRequiredTitle": "Input required",
-      "inputRequiredBody": "Provide a prompt, upload a document, or select a community reference.",
-      "inputRequiredBodyNoCommunity": "Provide a prompt or upload a document.",
-      "generationFailedTitle": "Generation failed",
-      "generationFailedBody": "Something went wrong while starting your presentation."
+      "communityError": "无法选择社区设计",
+      "imageUnavailableTitle": "图片服务不可用",
+      "imageUnavailableBody": "暂时无法连接 {provider}，请检查设置后重试。",
+      "languageRequiredTitle": "请选择语言",
+      "languageRequiredBody": "请先选择演示文稿语言。",
+      "languageRequiredDocsBody": "处理上传文档前，请选择演示文稿语言。",
+      "inputRequiredTitle": "请填写演示文稿内容",
+      "inputRequiredBody": "请填写主题、上传文档或选择社区参考。",
+      "inputRequiredBodyNoCommunity": "请填写主题或上传文档。",
+      "generationFailedTitle": "生成失败",
+      "generationFailedBody": "启动演示文稿生成失败，请稍后重试。"
     },
     "loading": {
-      "processingDocuments": "Processing documents...",
-      "processingDocumentsHint": "It might take a few minutes for large documents.",
-      "startingSmart": "Starting Smart presentation...",
-      "generatingOutline": "Generating presentation outline...",
-      "preparingOutline": "Preparing outline generation..."
-    }
+      "processingDocuments": "正在处理文档…",
+      "processingDocumentsHint": "较大的文件可能需要一些时间。",
+      "startingSmart": "正在启动智能演示文稿…",
+      "generatingOutline": "正在生成大纲…",
+      "preparingOutline": "正在准备大纲…"
+    },
+    "title": "把想法变成演示文稿",
+    "subtitle": "使用 AI 将提示词或文档整理成演示文稿"
   },
   "customTemplate": {
     "title": "Create a New Template",
@@ -487,20 +495,20 @@
     }
   },
   "loading": {
-    "workspace": "正在加载创作工作区",
-    "app": "正在准备 Presenton",
-    "aria": "Loading",
-    "generic": "Loading...",
-    "presentation": "Loading presentation",
-    "creatingPresentation": "Creating your presentation",
-    "creatingPresentationHint": "This can take a few minutes depending on slide count.",
-    "layouts": "Loading layouts",
-    "template": "Loading template...",
-    "slide": "Loading slide…",
-    "outline": "Generating presentation outline...",
-    "presentationData": "Generating presentation data...",
-    "outlineContinue": "Continue",
-    "outlineSelectTemplate": "Select a Template"
+    "workspace": "正在加载创作工作区…",
+    "app": "正在准备 Presenton…",
+    "aria": "正在加载",
+    "generic": "加载中…",
+    "presentation": "正在打开演示文稿…",
+    "creatingPresentation": "正在创建演示文稿",
+    "creatingPresentationHint": "这可能需要几分钟。",
+    "layouts": "正在加载版式…",
+    "template": "正在加载模板…",
+    "slide": "正在加载幻灯片…",
+    "outline": "正在生成演示文稿大纲…",
+    "presentationData": "正在生成演示文稿…",
+    "outlineContinue": "继续",
+    "outlineSelectTemplate": "选择模板"
   },
   "editor": {
     "tools": {
@@ -878,20 +886,18 @@
   },
   "settings": {
     "heading": "设置",
-    "save": "Save Configuration",
-    "saving": "Saving Configuration...",
-    "savedTitle": "Settings saved",
-    "savedBody": "Your configuration was saved successfully.",
-    "errorTitle": "Could not save settings",
-    "errorBody": "Something went wrong while saving.",
-    "signOutHeading": "Sign out",
-    "session": {
-      "body": "End your session on this deployment. You will need to sign in again to use the app and access the API."
-    },
+    "save": "保存设置",
+    "saving": "正在保存设置…",
+    "savedTitle": "设置已保存",
+    "savedBody": "设置已成功保存。",
+    "errorTitle": "无法保存设置",
+    "errorBody": "保存时发生错误，请重试。",
+    "signOutHeading": "退出登录",
+    "session": "你需要重新登录才能使用工作区。",
     "account": {
       "ariaLabel": "Account settings",
       "account": "账号",
-      "review": "查看账号信息、余额和充值入口。",
+      "review": "查看当前账号、余额和充值入口。",
       "signedInAs": "当前账号",
       "signOutBody": "退出当前 Presenton 会话。"
     },
@@ -908,7 +914,8 @@
     },
     "locale": {
       "label": "Language",
-      "description": "Interface language. Presentation content keeps its own language setting."
+      "description": "仅更改界面语言，不影响演示文稿内容语言。",
+      "heading": "界面语言"
     },
     "summary": {
       "cloudImages": "Cloud images",
@@ -1085,7 +1092,7 @@
         "hint": "Discovered models are suggestions. Custom aliases and provider-specific model IDs are accepted."
       }
     },
-    "filterBy": "筛选",
+    "filterBy": "设置选项",
     "selectProvider": "Select Provider",
     "textProvider": "Text Provider",
     "imageProvider": "Image Provider",
@@ -1097,4 +1104,3 @@
     "signOut": "退出登录"
   }
 }
-
