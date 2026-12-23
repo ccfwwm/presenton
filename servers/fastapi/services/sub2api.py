@@ -153,7 +153,7 @@ async def model_catalog(grant: str) -> list[dict]:
     for group in groups or []:
         gid = str(group["id"])
         listing = await _request("GET", f"/api/v1/creative-studio/groups/{gid}/models", grant=grant)
-        catalog.extend({"group_id": gid, "group_name": group.get("name", gid), "rate_multiplier": group.get("rate_multiplier"), "image_rate_multiplier": group.get("image_rate_multiplier"), "image_price_1k": group.get("image_price_1k"), "id": item.get("id", ""), "name": item.get("name") or item.get("id", "")} for item in listing or [] if item.get("id"))
+        catalog.extend({"group_id": gid, "group_name": group.get("name", gid), "rate_multiplier": group.get("effective_rate_multiplier", group.get("rate_multiplier")), "image_rate_multiplier": group.get("image_rate_multiplier"), "image_price_1k": group.get("image_price_1k"), "id": item.get("id", ""), "name": item.get("name") or item.get("id", "")} for item in listing or [] if item.get("id"))
     return catalog
 
 

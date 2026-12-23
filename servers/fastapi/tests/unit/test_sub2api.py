@@ -46,3 +46,41 @@ def test_gateway_respects_user_catalog_and_key_scope(monkeypatch):
     with pytest.raises(HTTPException) as exc:
         asyncio.run(sub2api.gateway("1", {"text_group_id": "1", "text_model": "unlisted"}))
     assert exc.value.status_code == 403
+
+
+def test_desktop_callback_requires_navigation_and_exchanges_once(monkeypatch, tmp_path):
+    from unittest.mock import AsyncMock, Mock
+
+    monkeypatch.setenv("APP_DATA_DIRECTORY", str(tmp_path))
+    monkeypatch.setenv("SUB2API_ORIGIN", "https://gateway.example.test")
+    monkeypatch.setenv("SUB2API_SECRET", "s" * 32)
+    from api.v1.auth import router
+
+    code, state = "a" * 43, "b" * 43
+    headers = {"sec-fetch-mode": "navigate", "x-desktop-handoff": code + "." + state}
+    request = SimpleNamespace(method="GET", headers={}, url=SimpleNamespace(scheme="https"))
+    exchange = AsyncMock(return_value="test-grant")
+    monkeypatch.setattr(sub2api, "exchange", exchange)
+    monkeypatch.setattr(sub2api, "session", AsyncMock(return_value={"user_id": "42"}))
+    monkeypatch.setattr(sub2api, "logout", AsyncMock())
+    monkeypatch.setattr(router, "get_jwt_strategy", lambda: SimpleNamespace(write_token=AsyncMock(return_value="local-token")))
+    db = SimpleNamespace(scalar=AsyncMock(return_value=SimpleNamespace(
+        is_active=True, sub2api_subject="42", sub2api_grant=None, auth_version=1)),
+        add=Mock(), commit=AsyncMock(), refresh=AsyncMock())
+
+    for invalid in [{}, {**headers, "origin": "https://other.test"}, {**headers, "sec-fetch-mode": "cors"},
+                    {**headers, "x-desktop-handoff": "!" * 43 + "." + state}]:
+        request.headers = invalid
+        with pytest.raises(HTTPException) as error:
+            asyncio.run(router.sub2api_callback(request, db, None))
+        assert error.value.status_code == 403
+    exchange.assert_not_awaited()
+
+    request.headers = headers
+    response = asyncio.run(router.sub2api_callback(request, db, None))
+    exchange.assert_awaited_once_with(code, state)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/dashboard"
+    assert "HttpOnly" in response.headers["set-cookie"]
+    assert "test-grant" not in str(response.headers)
+    assert response.headers["cache-control"] == "no-store"

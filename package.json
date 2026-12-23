@@ -1,6 +1,6 @@
 {
   "name": "presenton",
-  "version": "0.9.13-beta",
+  "version": "0.9.14-beta",
   "presentationExportVersion": "v1.1.2",
   "type": "module",
   "description": "Open-source AI presentation generator",

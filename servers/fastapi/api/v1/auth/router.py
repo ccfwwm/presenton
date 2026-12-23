@@ -6,6 +6,7 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
 import httpx
 import hashlib
 import json
+import re
 import secrets
 from urllib.parse import urlsplit
 
@@ -143,6 +144,7 @@ async def start_sub2api_login(request: Request, return_to: str | None = None, sw
     return response
 
 
+@API_V1_AUTH_ROUTER.get("/sub2api/callback")
 @API_V1_AUTH_ROUTER.post("/sub2api/callback")
 async def sub2api_callback(
     request: Request,
@@ -151,18 +153,26 @@ async def sub2api_callback(
 ):
     if not sub2api.enabled():
         raise HTTPException(status_code=404, detail="Sub2API authentication is disabled")
-    if request.headers.get("origin") != sub2api.origin():
-        raise HTTPException(status_code=403, detail="Invalid authorization origin")
-    form = await request.form()
-    code = str(form.get("code") or "")
-    state = str(form.get("state") or "")
-    raw_cookie = request.cookies.get("presenton_sub2api_state", "")
-    try:
-        state_data = json.loads(raw_cookie)
-    except (TypeError, ValueError):
-        state_data = {}
-    if not code or not state or not isinstance(state_data, dict) or state_data.get("state") != state:
-        raise HTTPException(status_code=400, detail="Invalid Sub2API authorization state")
+    if request.method == "GET":
+        proof = re.fullmatch(r"([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{43})", request.headers.get("x-desktop-handoff", ""))
+        if (request.headers.get("origin") or request.headers.get("sec-fetch-mode") != "navigate"
+                or not proof):
+            raise HTTPException(status_code=403, detail="Invalid desktop authorization")
+        code, state = proof.groups()
+        state_data = {"return_to": "/dashboard"}
+    else:
+        if request.headers.get("origin") != sub2api.origin():
+            raise HTTPException(status_code=403, detail="Invalid authorization origin")
+        form = await request.form()
+        code = str(form.get("code") or "")
+        state = str(form.get("state") or "")
+        raw_cookie = request.cookies.get("presenton_sub2api_state", "")
+        try:
+            state_data = json.loads(raw_cookie)
+        except (TypeError, ValueError):
+            state_data = {}
+        if not code or not state or not isinstance(state_data, dict) or state_data.get("state") != state:
+            raise HTTPException(status_code=400, detail="Invalid Sub2API authorization state")
     try:
         grant = await sub2api.exchange(code, state)
         profile = await sub2api.session(grant)
@@ -203,6 +213,7 @@ async def sub2api_callback(
     token = await get_jwt_strategy().write_token(user)
     response = RedirectResponse(_safe_return_to(state_data.get("return_to")), status_code=303)
     _set_login_cookie(response, token, request)
+    response.headers["Cache-Control"] = "no-store"
     response.delete_cookie("presenton_sub2api_state", path="/")
     return response
 
