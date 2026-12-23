@@ -25,8 +25,8 @@ export default function GenerateHeader() {
     <header className="h-[66px] bg-white">
       <Wrapper className="flex h-full items-center justify-between gap-3 px-4 sm:px-10 lg:px-20">
         <Link href="/dashboard" aria-label={t("dashboardAria")} className="shrink-0 rounded-full focus-visible:ring-2 focus-visible:ring-[#7A5AF8]"><Image src="/logo-with-bg.png" alt="Presenton" width={40} height={41} /></Link>
-        <div className="flex h-[42px] items-center gap-2 rounded-xl border border-[#EDEEEF] bg-white px-2 font-syne text-sm text-[#191919] sm:gap-3 sm:px-3">
-          <Link href="/settings" aria-label={accountInfo?.email || (isMember ? account("account") : t("configureAria"))} className="max-w-[190px] truncate rounded-full px-1.5 py-1.5 font-medium hover:bg-[#F8F8FA] focus-visible:ring-2 focus-visible:ring-[#7A5AF8]">
+        <div className="flex h-[42px] min-w-0 items-center gap-2 rounded-xl border border-[#EDEEEF] bg-white px-2 font-syne text-sm text-[#191919] sm:gap-3 sm:px-3">
+          <Link href="/settings" aria-label={accountInfo?.email || (isMember ? account("account") : t("configureAria"))} className="max-w-[112px] truncate rounded-full sm:max-w-[190px] px-1.5 py-1.5 font-medium hover:bg-[#F8F8FA] focus-visible:ring-2 focus-visible:ring-[#7A5AF8]">
             <span className="truncate">{accountInfo?.email || accountInfo?.username || (isMember ? account("account") : config.LLM === "presenton" ? t("presenton") : t("byok"))}</span>
           </Link>
           <span className="hidden h-5 w-px bg-[#EDEEEF] sm:block" aria-hidden="true" />
@@ -37,5 +37,6 @@ export default function GenerateHeader() {
     </header>
   );
 }
+
 
 
