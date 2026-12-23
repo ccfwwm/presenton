@@ -213,8 +213,8 @@ async def sub2api_account(user: User | None = Depends(read_user_from_cookie)):
     profile = await sub2api.session(user.sub2api_grant)
     account = await sub2api.account(user.sub2api_grant)
     return JSONResponse({
-        "username": account.get("username") or account.get("email") or profile.get("email"),
-        "email": account.get("email") or profile.get("email"),
+        "username": account.get("username") or profile.get("email"),
+        "email": profile.get("email"),
         "balance": account.get("balance"),
         "recharge_url": f"{sub2api.origin()}/purchase",
     }, headers={"Cache-Control": "private, no-store"})
