@@ -351,7 +351,7 @@
       "slidesCompact": "Slides {count}",
       "slidesUnit": "slides",
       "selectSlides": "Select Slides",
-      "autoEnglish": "简体中文",
+      "autoEnglish": "自动（英文）",
       "selectLanguage": "选择语言",
       "searchLanguage": "搜索语言",
       "noLanguage": "No language found.",
@@ -1097,3 +1097,4 @@
     "signOut": "退出登录"
   }
 }
+
