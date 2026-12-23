@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import AuthGate from "@/components/Auth/AuthGate";
 import Home from "@/components/Home";
 import { ConfigurationInitializer } from "./ConfigurationInitializer";
@@ -22,6 +23,10 @@ const page = async () => {
         );
     }
 
+    if (process.env.SUB2API_ORIGIN) {
+        if (!status.available) return <p>认证服务暂时不可用，请稍后刷新页面。</p>;
+        redirect("/api/v1/auth/sub2api/start");
+    }
     return <AuthGate />;
 };
 

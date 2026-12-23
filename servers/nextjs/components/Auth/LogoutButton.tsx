@@ -30,6 +30,7 @@ export default function LogoutButton({
       return;
     }
 
+    let destination = "/";
     setIsSubmitting(true);
     trackEvent(MixpanelEvent.Auth_SignOut_Started, {
       source: "logout_button",
@@ -40,6 +41,7 @@ export default function LogoutButton({
         credentials: "include",
       });
       if (response.ok) {
+        if ((await response.json()).switch_account) destination = "/api/v1/auth/sub2api/start?switch=true";
         await trackEventImmediately(MixpanelEvent.Auth_Signed_Out, {
           source: "logout_button",
         });
@@ -58,7 +60,7 @@ export default function LogoutButton({
       });
       // Always route back to auth gate even if backend logout fails.
     } finally {
-      window.location.replace("/");
+      window.location.replace(destination);
       setIsSubmitting(false);
     }
   };

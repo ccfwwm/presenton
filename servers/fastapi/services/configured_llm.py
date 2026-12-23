@@ -11,7 +11,7 @@ from fastapi import HTTPException
 
 from services import codex_credentials
 from services.codex_models import CodexModel, capability_overrides, fetch_catalog, validate_model
-from utils.get_env import use_environment_snapshot
+from utils.get_env import use_environment_snapshot, current_environment
 from utils.llm_config import get_extra_body, get_llm_config
 from utils.llm_provider import get_model
 
@@ -119,7 +119,9 @@ def resolve_configured_llm(
 ) -> ResolvedLLM:
     # Other providers retain their existing env contract, captured once. Codex
     # reads its authoritative DB config together with the credential revision.
-    effective = MappingProxyType(dict(os.environ))
+    effective = MappingProxyType(dict(current_environment()))
+    if effective.get("SUB2API_ORIGIN") and not effective.get("SUB2API_USER_GATEWAY"):
+        raise HTTPException(status_code=403, detail="需要用户专用的 Sub2API 网关授权")
     metadata = None
     credentials = None
     if effective.get("LLM") in {"codex", "chatgpt"}:

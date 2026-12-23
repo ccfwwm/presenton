@@ -17,6 +17,10 @@ def use_environment_snapshot(values: Mapping[str, str]):
         _environment_snapshot.reset(token)
 
 
+def current_environment():
+    return _environment_snapshot.get() or os.environ
+
+
 def _getenv(name: str, default=None):
     snapshot = _environment_snapshot.get()
     return snapshot.get(name, default) if snapshot is not None else os.getenv(name, default)

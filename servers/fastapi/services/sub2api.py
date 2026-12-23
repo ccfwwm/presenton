@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import base64
 import os
 import secrets
@@ -43,19 +44,19 @@ def new_state() -> str:
     return base64.urlsafe_b64encode(secrets.token_bytes(32)).rstrip(b"=").decode()
 
 
-def start_url(state: str, return_to: str) -> str:
+def start_url(state: str, switch: bool) -> str:
     query = urlencode({
         "application": "presenton",
         "target_origin": public_url(),
         "callback_path": "/api/v1/auth/sub2api/callback",
         "state": state,
-        "return_to": return_to,
+        "switch_account": "1" if switch else "0",
     })
     return f"{origin()}/creative-studio?{query}"
 
 
 def _headers(grant: str | None = None) -> dict[str, str]:
-    headers = {"Authorization": f"Bearer {secret()}"}
+    headers = {"Authorization": f"Bearer {secret()}", "X-Creative-Studio-Application": "presenton"}
     if grant:
         headers["X-Creative-Studio-Grant"] = grant
     return headers
@@ -75,7 +76,8 @@ async def _request(method: str, path: str, *, grant: str | None = None, **kwargs
         payload = None
     if not response.is_success:
         detail = payload.get("message") if isinstance(payload, dict) else None
-        raise HTTPException(status_code=502, detail=detail or "Sub2API request failed")
+        status = response.status_code if response.status_code in (400, 401, 403, 409, 410, 429) else 502
+        raise HTTPException(status_code=status, detail=detail or "Sub2API request failed")
     return payload.get("data", payload) if isinstance(payload, dict) else payload
 
 
@@ -103,8 +105,20 @@ async def logout(grant: str | None) -> None:
         return
     try:
         await _request("POST", "/api/v1/creative-studio/logout", grant=grant)
-    except HTTPException:
+    except (HTTPException, httpx.HTTPError):
         pass
+
+
+async def authorized(user) -> bool:
+    if not user or not user.sub2api_grant:
+        return False
+    try:
+        profile = await session(user.sub2api_grant)
+    except HTTPException as exc:
+        if exc.status_code in (401, 403, 410):
+            return False
+        raise
+    return str(profile["user_id"]) == user.sub2api_subject
 
 
 @dataclass(frozen=True)
@@ -113,37 +127,48 @@ class GatewayConfig:
     api_key: str
     model: str
     image_model: str | None
+    image_key: str | None
 
 
 async def gateway(grant: str) -> GatewayConfig:
     groups = await _request("GET", "/api/v1/creative-studio/groups", grant=grant)
-    if not isinstance(groups, list) or not groups:
-        raise HTTPException(status_code=403, detail="当前账号没有可用的 Sub2API 分组")
     wanted = _env("SUB2API_GROUP_ID")
-    group = next((item for item in groups if str(item.get("id")) == wanted), None) if wanted else groups[0]
-    if not isinstance(group, dict) or not group.get("id"):
-        raise HTTPException(status_code=403, detail="当前账号无权使用配置的 Sub2API 分组")
-    group_id = str(group["id"])
-    key_payload = await _request(
-        "POST", f"/api/v1/creative-studio/groups/{group_id}/key?create=1", grant=grant
-    )
-    api_key = key_payload.get("key") if isinstance(key_payload, dict) else None
-    if not isinstance(api_key, str) or not api_key:
-        raise HTTPException(status_code=403, detail="无法获取当前用户的 Sub2API 专用 Key")
-    model_payload = await _request(
-        "GET", f"/api/v1/creative-studio/groups/{group_id}/models", grant=grant
-    )
-    models = model_payload.get("data", []) if isinstance(model_payload, dict) else model_payload
-    names = [item.get("id") for item in models if isinstance(item, dict) and item.get("id")]
     requested = _env("SUB2API_MODEL")
-    text_model = requested if requested and requested in names else next(
-        (name for name in names if not any(token in name.lower() for token in ("image", "vision", "video", "audio"))),
-        names[0] if names else "",
-    )
-    image_model = _env("SUB2API_IMAGE_MODEL") or next(
-        (name for name in names if any(token in name.lower() for token in ("image", "imagen", "flux"))),
-        None,
-    )
-    if not text_model:
-        raise HTTPException(status_code=403, detail="当前 Sub2API 分组没有可用文本模型")
-    return GatewayConfig(f"{origin()}/v1", api_key, text_model, image_model)
+    image = _env("SUB2API_IMAGE_MODEL")
+    text_choice = image_choice = None
+    for group in groups or []:
+        gid = str(group["id"])
+        if wanted and gid != wanted:
+            continue
+        platform = group.get("platform")
+        if platform not in ("openai", "composite", "grok", "deepseek"):
+            continue
+        listing = await _request("GET", f"/api/v1/creative-studio/groups/{gid}/models", grant=grant)
+        for item in listing:
+            name = item.get("id", "")
+            if not name or re.search(r"audio|video|embed|whisper|rerank|moderation|tts|sora", name, re.I):
+                continue
+            if re.match(r"^gpt-image-[\w.-]+$", name, re.I):
+                if not image_choice and (not image or image == name):
+                    image_choice = (gid, name)
+            elif not re.search(r"image|vision|nano-banana", name, re.I):
+                if not text_choice and (not requested or requested == name) and re.match(
+                    r"^(?:gpt-[456]|o[134]|deepseek[-.]|grok[-.]|qwen[-.]|kimi[-.]|glm[-.]|doubao[-.]|gemini[-.])", name, re.I
+                ):
+                    text_choice = (gid, name)
+        if text_choice and image_choice:
+            break
+    if not text_choice:
+        raise HTTPException(status_code=403, detail="当前分组未授权可用的文本模型，请在 Sub2API 检查分组与额度")
+
+    async def key(gid: str) -> str:
+        payload = await _request("POST", f"/api/v1/creative-studio/groups/{gid}/key?create=1", grant=grant)
+        if not payload or not payload.get("key"):
+            raise HTTPException(status_code=403, detail="无法获取当前用户的分组专用 Key")
+        return payload["key"]
+
+    text_key = await key(text_choice[0])
+    image_key = None
+    if image_choice:
+        image_key = text_key if image_choice[0] == text_choice[0] else await key(image_choice[0])
+    return GatewayConfig(f"{origin()}/v1", text_key, text_choice[1], image_choice[1] if image_choice else None, image_key)

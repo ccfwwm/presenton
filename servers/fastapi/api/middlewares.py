@@ -174,18 +174,24 @@ class SessionAuthMiddleware(BaseHTTPMiddleware):
                     await get_jwt_strategy().write_token(user)
                 )
             gateway_env = None
+            gateway = None
             if sub2api.enabled():
-                if not user.sub2api_grant:
+                if principal.method != "jwt" or not user or not user.sub2api_grant:
                     return JSONResponse(status_code=401, content={"detail": "Sub2API session expired"})
                 try:
-                    gateway = await sub2api.gateway(user.sub2api_grant)
+                    if not await sub2api.authorized(user):
+                        return JSONResponse(status_code=401, content={"detail": "Sub2API session expired"})
+                    if request.method != "GET" or "stream" in path or "generate" in path:
+                        gateway = await sub2api.gateway(user.sub2api_grant)
                 except Exception as exc:
                     status_code = getattr(exc, "status_code", 502)
                     detail = getattr(exc, "detail", "Sub2API gateway is unavailable")
                     return JSONResponse(status_code=status_code, content={"detail": detail})
+            if sub2api.enabled() and gateway is not None:
                 gateway_env = dict(os.environ)
                 gateway_env.update({
                     "LLM": "litellm",
+                    "SUB2API_USER_GATEWAY": "1",
                     "LITELLM_BASE_URL": gateway.base_url,
                     "LITELLM_API_KEY": gateway.api_key,
                     "LITELLM_MODEL": gateway.model,
@@ -194,7 +200,8 @@ class SessionAuthMiddleware(BaseHTTPMiddleware):
                     gateway_env.update({
                         "IMAGE_PROVIDER": "openai_compatible",
                         "OPENAI_COMPAT_IMAGE_BASE_URL": gateway.base_url,
-                        "OPENAI_COMPAT_IMAGE_API_KEY": gateway.api_key,
+                        "OPENAI_COMPAT_IMAGE_API_KEY": gateway.image_key,
+                        "DISABLE_IMAGE_GENERATION": "false",
                         "OPENAI_COMPAT_IMAGE_MODEL": gateway.image_model,
                     })
                 else:
@@ -203,7 +210,7 @@ class SessionAuthMiddleware(BaseHTTPMiddleware):
             admin_context_token = set_current_owner_is_admin(principal.is_admin)
             try:
                 with use_environment_snapshot(gateway_env or os.environ):
-                    if principal.method == "jwt":
+                    if principal.method == "jwt" and not sub2api.enabled():
                         cloud_response = await maybe_proxy_presenton_cloud_request(
                             request,
                             session,
