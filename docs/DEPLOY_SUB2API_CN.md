@@ -8,13 +8,17 @@
 
 Sub2API 必须登记 `presenton=https://ppt.aicodeme.xyz`，并将回调路径固定为 `/api/v1/auth/sub2api/callback`。Canvas 使用独立的 `canvas` application 标识。
 
+从设置页退出会清除 Presenton 会话，撤销本应用的授权，并跳到 Sub2API 退出当前登录。画布有独立的授权，在共享设备上也需要从画布退出。Sub2API v1.5.7 用户从登录页面转为注册后，如果进入控制台，可点击「PPT 创作」重新发起授权。
+
 ## 模型调用
 
-Presenton 每个请求根据当前用户 grant 获取其可用分组和专用 Key，动态设置 OpenAI 兼容网关地址。`SUB2API_GROUP_ID` 可选，用于指定默认分组，`SUB2API_MODEL` 和 `SUB2API_IMAGE_MODEL` 可选，用于固定模型。未配置图片模型时，图片生成会被明确禁用，不会回退到共享管理员 Key。
+Presenton 根据当前用户的授权获取可用分组和专用 Key，通过 OpenAI 兼容网关生成内容。留空时自动选择授权目录中首个符合条件的文本模型和图片模型，两者可来自不同分组。`SUB2API_GROUP_ID` 会将两类模型都限制到指定分组，`SUB2API_MODEL` 和 `SUB2API_IMAGE_MODEL` 分别限定模型名。没有可用文本模型时返回 403，没有可用图片模型时禁用图片生成。两种情况都不会回退到共享管理员 Key。
 
 ## 生产部署
 
-生产机目录建议使用 `/opt/aicodeme/presenton`。将 `.env.example` 复制为 `.env`，填入服务器专用 `SUB2API_SECRET`，再执行：
+Cloudflare 为 `ppt` 设置指向宿主机公网 IPv4 的 A 记录，使用仅 DNS（灰云）和自动 TTL。由宿主机提供 HTTPS，先确认 DNS 解析并为域名签发证书，证书路径应与 Nginx 模板一致。
+
+生产机目录使用 `/opt/aicodeme/presenton`。放入 `compose.production.yml`，新建持久化目录 `app_data`。首次安装时将 `.env.example` 复制为权限 600 的 `.env`，设置公开地址、Sub2API 地址、两端约定的应用密钥和 `PRESENTON_IMAGE=ghcr.io/ccfwwm/presenton:<完整提交SHA>`。不要覆盖现有环境文件。手动初始化时在该目录执行以下命令，私有镜像需要预先登录 GHCR。
 
 ```bash
 docker compose -f compose.production.yml pull
@@ -25,4 +29,20 @@ docker compose -f compose.production.yml up -d
 
 ## GitHub Actions
 
-推送 `main` 会构建 GHCR 的 amd64/arm64 镜像，并通过 SSH 更新服务器上的镜像版本文件。Actions 使用独立受限 SSH 密钥 PRODUCTION_SSH_KEY、已核对的主机公钥 PRODUCTION_KNOWN_HOSTS 和当次工作流的只读拉取令牌，Sub2API secret 和 `.env` 永远不进入仓库或日志。部署失败时保留上一镜像 SHA，可把 `PRESENTON_IMAGE` 改回上一版本执行回滚。
+推送 `main` 会构建 amd64 和 arm64 镜像，合并为 GHCR 多架构镜像，发布提交 SHA 和 latest 标签。部署使用完整提交 SHA。
+
+1. 在宿主机创建权限为 700 的 `/opt/aicodeme/presenton/release`，将仓库的 `deploy/deploy.sh` 以 LF 换行、权限 700 安装为该目录下的 `deploy.sh`。确保宿主机具有 Docker Compose、flock、jq、curl 和 zstd。
+2. 为本仓库单独生成 SSH 密钥对。将下面这一行中的占位公钥替换后追加到部署账号的 `authorized_keys`。保留其他公钥。工作流目前连接宿主机的 root 账号，端口为 20438。
+
+   ```text
+   restrict,command="/opt/aicodeme/presenton/release/deploy.sh" ssh-ed25519 <部署公钥>
+   ```
+
+3. 将独立私钥写入 GitHub Actions secret `PRODUCTION_SSH_KEY`。通过可信通道核对主机指纹后，将含端口的 known_hosts 记录写入 `PRODUCTION_KNOWN_HOSTS`。工作流通过标准输入提供短期拉取令牌。生产环境文件和 Sub2API 密钥只保留在服务器。
+4. 工作流只发送提交 SHA。变更 Compose、部署脚本、Nginx 模板时，需同步更新宿主机上的相应文件。发布脚本在替换容器前暂停 Presenton 并备份数据，因此发布时 PPT 可能短暂不可用。画布由独立的 Compose 项目管理。
+
+## 健康检查与回滚
+
+检查回环端口和 HTTPS 的 `/api/v1/auth/status`，匿名访问应返回 `external_auth=true`、`authenticated=false`。成功后核对 `release/current-image.env` 的镜像 SHA。失败时脚本自动恢复上一份环境配置和镜像。
+
+如需主动回滚，在宿主机执行 `/opt/aicodeme/presenton/release/deploy.sh <前一版本的40位提交SHA>`。事先核对 `presenton-rollback:<SHA>` 与原 GHCR 标签指向同一镜像。镜像回滚不会覆盖工作区。如果数据库迁移不向后兼容，先保留当前数据，再停服并从同一批次的备份恢复数据库和文件。常规发布备份在 `release/<时间戳>.<随机后缀>/` 下，包含环境配置、Compose、Nginx 和 `app_data.tar.zst`，仅允许管理员读取。
