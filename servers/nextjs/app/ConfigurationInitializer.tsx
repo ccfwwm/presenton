@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { setUserRole, setLLMConfig } from '@/store/slices/userConfig';
 import { hasValidLLMConfig, normalizeLLMConfig } from '@/utils/storeHelpers';
 import { usePathname, useRouter } from 'next/navigation';
@@ -53,8 +53,10 @@ export function ConfigurationInitializer({ children }: { children: React.ReactNo
   const dispatch = useDispatch();
   const role = useSelector((state: RootState) => state.userConfig.role);
   const isAdmin = role === "admin";
+  const externalSession = useRef(false);
 
   const route = usePathname();
+  const initialRoute = useRef<string | null>(route);
   const shouldShowStartupSplash = !route?.startsWith("/pdf-maker");
   const isSettingsRoute =
     route === "/settings" || route?.startsWith("/settings/");
@@ -75,6 +77,9 @@ export function ConfigurationInitializer({ children }: { children: React.ReactNo
   }, []);
 
   useEffect(() => {
+    // Bootstrap already fetches the current route's configuration.
+    if (initialRoute.current === route) return;
+    initialRoute.current = null;
     if (
       role === null ||
       route === '/' ||
@@ -88,22 +93,34 @@ export function ConfigurationInitializer({ children }: { children: React.ReactNo
     let selectedProvider: string | undefined;
     const revalidateProviderConfiguration = async () => {
       try {
+        const localAdmin = isAdmin && !externalSession.current;
         const configResponse = await fetch(
-          isAdmin ? '/api/user-config' : '/api/runtime-config',
+          externalSession.current ? '/api/v1/auth/sub2api/runtime' :
+            localAdmin ? '/api/user-config' : '/api/runtime-config',
           {
             cache: 'no-store',
           }
         );
+        if (cancelled) return;
+        if (!configResponse.ok && externalSession.current) {
+          const error = await configResponse.json().catch(() => ({}));
+          if (!cancelled) {
+            dispatch(setLLMConfig({}));
+            notify.error("无法获取可用模型", error.detail || "请检查词元互联账号授权。");
+          }
+          return;
+        }
         if (!configResponse.ok) {
           await assertBackendReachable();
           throw new Error(`provider config returned ${configResponse.status}`);
         }
 
         const payload = await configResponse.json();
+        if (cancelled) return;
         const config = normalizeLLMConfig(
-          isAdmin ? payload : (payload.config || {})
+          localAdmin ? payload : (payload.config || {})
         );
-        const isConfigured = isAdmin
+        const isConfigured = localAdmin
           ? hasValidLLMConfig(config)
           : Boolean(payload.configured);
         selectedProvider = config.LLM;
@@ -148,6 +165,7 @@ export function ConfigurationInitializer({ children }: { children: React.ReactNo
           router.replace('/');
         }
       } catch (error) {
+        if (!cancelled && externalSession.current) dispatch(setLLMConfig({}));
         console.error('Failed to revalidate provider configuration:', error);
         if (!cancelled && isBackendConnectionError(error)) {
           notify.error(
@@ -250,9 +268,10 @@ export function ConfigurationInitializer({ children }: { children: React.ReactNo
       setIsLoading(false);
       return;
     }
+    externalSession.current = externalAuth;
     dispatch(setUserRole(authenticatedRole));
 
-    if (authenticatedRole === 'admin') {
+    if (authenticatedRole === 'admin' && !externalAuth) {
       let llmConfig: LLMConfig = {};
       try {
         const res = await fetch('/api/user-config');
@@ -351,6 +370,7 @@ export function ConfigurationInitializer({ children }: { children: React.ReactNo
           cache: "no-store",
         });
         if (externalAuth && !res.ok) {
+          dispatch(setLLMConfig({}));
           const error = await res.json().catch(() => ({}));
           notify.error("无法获取可用模型", error.detail || "请检查词元互联账号授权。");
           setIsLoading(false);
@@ -371,6 +391,7 @@ export function ConfigurationInitializer({ children }: { children: React.ReactNo
           return;
         }
       } catch (error) {
+        if (externalAuth) dispatch(setLLMConfig({}));
         console.error("Failed to fetch runtime configuration:", error);
         notify.error(
           "Could not load provider settings",

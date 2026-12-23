@@ -21,6 +21,7 @@ test.before(async () => {
   await writeFile(entry, [
     `export * from ${source("lib/desktop-auth.ts")};`,
     `export * as configRoute from ${source("app/api/user-config/route.ts")};`,
+    `export * as runtimeRoute from ${source("app/api/runtime-config/route.ts")};`,
     `export { handleSaveLLMConfig } from ${source("utils/storeHelpers.ts")};`,
     `export { store } from ${source("store/store.ts")};`,
     `export * as readFileRoute from ${source("app/api/read-file/route.ts")};`,
@@ -161,6 +162,41 @@ test("regular users receive redacted settings and cannot change provider keys", 
   } finally {
     process.env.PRESENTON_ELECTRON = desktop;
     delete process.env.USER_CONFIG_PATH;
+  }
+});
+
+test("Sub2API refreshes use the current session and never fall back to instance settings", async () => {
+  const desktop = process.env.PRESENTON_ELECTRON;
+  const previousFetch = globalThis.fetch;
+  delete process.env.PRESENTON_ELECTRON;
+  globalThis.fetch = async (url, options) => {
+    if (url.endsWith("/auth/status")) {
+      return Response.json({ authenticated: true, external_auth: true, role: "user" });
+    }
+    assert.ok(url.endsWith("/auth/sub2api/runtime"));
+    assert.equal(options.cache, "no-store");
+    const cookie = options.headers.cookie;
+    if (cookie === "session=denied") return Response.json({ detail: "denied" }, { status: 403 });
+    if (cookie === "session=offline") throw new Error("offline");
+    return Response.json({ configured: true, config: { LLM: "litellm", LITELLM_MODEL: cookie.slice(8) } });
+  };
+  try {
+    for (const [route, pathname] of [[security.runtimeRoute, "/api/runtime-config"], [security.configRoute, "/api/user-config"]]) {
+      const read = (id) => route.GET(request(pathname, { headers: { cookie: "session=" + id } }));
+      for (const id of ["first", "second"]) {
+        const result = await read(id);
+        assert.equal(result.status, 200);
+        assert.equal(result.headers.get("cache-control"), "private, no-store");
+        const data = await result.json();
+        const config = route === security.runtimeRoute ? data.config : data;
+        assert.deepEqual(config, { LLM: "litellm", LITELLM_MODEL: id });
+      }
+      assert.equal((await read("denied")).status, 403);
+      assert.equal((await read("offline")).status, 502);
+    }
+  } finally {
+    globalThis.fetch = previousFetch;
+    process.env.PRESENTON_ELECTRON = desktop;
   }
 });
 

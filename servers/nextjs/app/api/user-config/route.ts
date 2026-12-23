@@ -3,6 +3,7 @@ import { getFastApiBaseUrl } from "@/lib/fastapi-internal";
 import {
   authStatusForRequest,
   requireAdminApi,
+  sub2apiConfigResponse,
 } from "@/lib/server-auth-role";
 import { readRuntimeProviderConfig } from "@/lib/runtime-provider-config";
 import { DESKTOP_TOKEN_HEADER } from "@/lib/desktop-auth";
@@ -41,6 +42,8 @@ export async function GET(request: Request) {
   if (!auth.authenticated) {
     return NextResponse.json({ detail: "Unauthorized" }, { status: 401 });
   }
+
+  if (auth.external_auth) return sub2apiConfigResponse(request, true);
 
   // Administrators need the real values in the settings forms. Regular users
   // only need the effective provider/model selection; shared secrets must

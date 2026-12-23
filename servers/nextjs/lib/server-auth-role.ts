@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { getFastApiBaseUrl } from "@/lib/fastapi-internal";
 import { desktopRequestDenied, DESKTOP_TOKEN_HEADER } from "@/lib/desktop-auth";
 
 export type ServerAuthStatus = {
+  external_auth?: boolean;
   configured: boolean;
   authenticated: boolean;
   username: string | null;
@@ -9,12 +11,25 @@ export type ServerAuthStatus = {
   role: "admin" | "user" | null;
 };
 
-function fastApiBase(): string {
-  return (
-    process.env.FAST_API_INTERNAL_URL?.trim() ||
-    process.env.NEXT_PUBLIC_FAST_API?.trim() ||
-    "http://127.0.0.1:8000"
-  ).replace(/\/+$/, "");
+export async function sub2apiConfigResponse(request: Request, configOnly = false) {
+  const headers = { "Cache-Control": "private, no-store" };
+  try {
+    const response = await fetch(`${getFastApiBaseUrl()}/api/v1/auth/sub2api/runtime`, {
+      headers: { cookie: request.headers.get("cookie") || "" },
+      cache: "no-store",
+      redirect: "error",
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      return NextResponse.json({ detail: data.detail }, { status: response.status, headers });
+    }
+    if (data.configured && data.config?.LLM) {
+      return NextResponse.json(configOnly ? data.config : data, { headers });
+    }
+  } catch {
+    // Never substitute the instance configuration when the gateway is unavailable.
+  }
+  return NextResponse.json({ detail: "Sub2API 模型配置暂时不可用" }, { status: 502, headers });
 }
 
 export async function authStatusForRequest(
@@ -25,7 +40,7 @@ export async function authStatusForRequest(
   }
   const cookie = request.headers.get("cookie") || "";
   try {
-    const response = await fetch(`${fastApiBase()}/api/v1/auth/status`, {
+    const response = await fetch(`${getFastApiBaseUrl()}/api/v1/auth/status`, {
       headers: {
         ...(cookie ? { cookie } : {}),
         ...(request.headers.get(DESKTOP_TOKEN_HEADER) ? { [DESKTOP_TOKEN_HEADER]: request.headers.get(DESKTOP_TOKEN_HEADER)! } : {}),
