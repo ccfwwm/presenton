@@ -1,5 +1,5 @@
 #!/bin/bash
-set -euo pipefail
+set -Eeuo pipefail
 umask 077
 cd /opt/aicodeme/presenton
 exec 9>release/deploy.lock
@@ -28,10 +28,13 @@ if [[ -n $previous ]]; then
 fi
 restore() {
     trap - ERR
+    echo "Deployment failed, restoring previous service" >&2
     cp "$backup/.env" .env
     if [[ -n $previous ]]; then
         export PRESENTON_IMAGE="$previous"
         compose up -d --wait
+        curl -fsS http://127.0.0.1:3120/api/v1/auth/status | jq -e '.external_auth == true' >/dev/null
+        echo "Previous service restored" >&2
     else
         compose stop presenton
     fi
