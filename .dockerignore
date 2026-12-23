@@ -42,3 +42,11 @@ servers/nextjs/node_modules
 servers/nextjs/.next
 
 container.db
+**/.env*
+**/*.key
+**/*.pem
+**/*.db
+**/app_data
+**/models.json
+release
+.github

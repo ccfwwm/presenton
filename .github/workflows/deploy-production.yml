@@ -1,85 +1,75 @@
 name: Build and deploy Presenton
-
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
   packages: write
-
 concurrency:
   group: presenton-production
-  cancel-in-progress: true
-
+  cancel-in-progress: false
 env:
-  IMAGE_NAME: ghcr.io/${{ github.repository }}
-
+  IMAGE: ghcr.io/ccfwwm/presenton
 jobs:
   build:
-    runs-on: ubuntu-latest
-    outputs:
-      image: ${{ steps.image.outputs.image }}
+    if: github.repository == 'ccfwwm/presenton' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: amd64, runner: ubuntu-24.04}
+          - {arch: arm64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: image
-        shell: bash
-        run: echo "image=${IMAGE_NAME,,}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/${{ matrix.arch }}
+          tags: ${{ env.IMAGE }}:${{ github.sha }}-${{ matrix.arch }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
           push: true
-          tags: |
-            ${{ steps.image.outputs.image }}
-            ${{ env.IMAGE_NAME }}:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  deploy:
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,scope=${{ matrix.arch }},mode=max
+  publish:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Configure SSH
-        shell: bash
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          docker buildx imagetools create -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest" \
+            "$IMAGE:$GITHUB_SHA-amd64" "$IMAGE:$GITHUB_SHA-arm64"
+          docker buildx imagetools inspect "$IMAGE:$GITHUB_SHA"
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Deploy via restricted SSH command
         env:
           SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+          HOST_KEY: ${{ secrets.PRODUCTION_KNOWN_HOSTS }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          test -n "$SSH_KEY"
           install -d -m 700 "$HOME/.ssh"
+          umask 077
           printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/id_ed25519"
-          chmod 600 "$HOME/.ssh/id_ed25519"
-          ssh-keyscan -p 20438 38.150.116.202 >> "$HOME/.ssh/known_hosts"
-      - name: Update server and verify
-        env:
-          IMAGE: ${{ needs.build.outputs.image }}
-        shell: bash
-        run: |
-          ssh -p 20438 root@38.150.116.202 bash -s -- "$IMAGE" <<'REMOTE'
-          set -eu
-          image="$1"
-          dir=/opt/aicodeme/presenton
-          test -f "$dir/compose.production.yml"
-          install -d "$dir/release"
-          previous=$(grep '^PRESENTON_IMAGE=' "$dir/.env" 2>/dev/null | cut -d= -f2- || true)
-          printf 'PRESENTON_IMAGE=%s\n' "$image" > "$dir/release/current-image.env"
-          cp "$dir/.env" "$dir/release/.env.backup.$(date +%s)" 2>/dev/null || true
-          printf '\nPRESENTON_IMAGE=%s\n' "$image" >> "$dir/.env"
-          if ! docker compose --env-file "$dir/.env" -f "$dir/compose.production.yml" up -d; then
-            if [ -n "$previous" ]; then
-              sed -i "s#^PRESENTON_IMAGE=.*#PRESENTON_IMAGE=$previous#" "$dir/.env"
-              docker compose --env-file "$dir/.env" -f "$dir/compose.production.yml" up -d
-            fi
-            exit 1
-          fi
-          curl --fail --silent --show-error --max-time 30 http://127.0.0.1:3120/api/v1/auth/status >/dev/null
-          docker image prune -f
-          REMOTE
+          printf '%s\n' "$HOST_KEY" > "$HOME/.ssh/known_hosts"
+          printf '%s\n' "$REGISTRY_TOKEN" | ssh -o StrictHostKeyChecking=yes -p 20438 root@38.150.116.202 "$GITHUB_SHA"
+          curl -fsS https://ppt.aicodeme.xyz/api/v1/auth/status | jq -e '.external_auth == true'
