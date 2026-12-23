@@ -519,6 +519,18 @@
       "images": "Bilder",
       "shapes": "Formen"
     },
+    "slidePanel": { "ariaLabel": "Präsentationsfolien", "addSlides": "Folien hinzufügen" },
+    "slideActions": {
+      "blank": "Leere Folie",
+      "useTemplate": "Vorlage verwenden",
+      "speakerNotes": "Sprechernotizen",
+      "noSpeakerNotes": "Für diese Folie gibt es keine Sprechernotizen.",
+      "actions": "Folienaktionen",
+      "duplicate": "Folie duplizieren",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten",
+      "delete": "Folie löschen"
+    },
     "header": {
       "export": "Exportieren",
       "exportAs": "Exportieren als",
@@ -679,6 +691,7 @@
     "prompt": "Prompt",
     "stop": "Stopp",
     "assistant": "KI-Assistent",
+    "closeAssistant": "KI-Assistent schließen",
     "live": "Live",
     "quickPrompts": "SCHNELL-PROMPTS",
     "suggestions": "VORSCHLÄGE",

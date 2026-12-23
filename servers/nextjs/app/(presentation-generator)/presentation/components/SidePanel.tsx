@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
 import { Plus } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
@@ -58,6 +59,7 @@ const SidePanel = ({
 
   loading,
 }: SidePanelProps) => {
+  const t = useTranslations("editor.slidePanel");
   const pathname = usePathname();
   const [showNewSlideSelection, setShowNewSlideSelection] = useState(false);
   const thumbnailScrollRef = useRef<HTMLDivElement | null>(null);
@@ -238,7 +240,7 @@ const SidePanel = ({
   return (
     <aside
       className="relative h-full w-[165px] bg-white px-4 py-5"
-      aria-label="Presentation slides"
+      aria-label={t("ariaLabel")}
     >
       <div
         className={`
@@ -314,7 +316,7 @@ const SidePanel = ({
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span className="whitespace-nowrap text-[11px] font-normal leading-normal tracking-[0.11px]">
-                  Add Slides
+                  {t("addSlides")}
                 </span>
               </button>
             </div>

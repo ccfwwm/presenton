@@ -515,6 +515,18 @@
       "images": "صور",
       "shapes": "أشكال"
     },
+    "slidePanel": { "ariaLabel": "شرائح العرض التقديمي", "addSlides": "إضافة شرائح" },
+    "slideActions": {
+      "blank": "شريحة فارغة",
+      "useTemplate": "استخدام قالب",
+      "speakerNotes": "ملاحظات المتحدث",
+      "noSpeakerNotes": "لا توجد ملاحظات للمتحدث في هذه الشريحة.",
+      "actions": "إجراءات الشريحة",
+      "duplicate": "تكرار الشريحة",
+      "moveUp": "تحريك لأعلى",
+      "moveDown": "تحريك لأسفل",
+      "delete": "حذف الشريحة"
+    },
     "header": {
       "export": "تصدير",
       "exportAs": "تصدير بصيغة",
@@ -675,6 +687,7 @@
     "prompt": "طلب",
     "stop": "إيقاف",
     "assistant": "مساعد الذكاء الاصطناعي",
+    "closeAssistant": "إغلاق مساعد الذكاء الاصطناعي",
     "live": "مباشر",
     "quickPrompts": "الطلبات السريعة",
     "suggestions": "اقتراحات",

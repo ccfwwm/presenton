@@ -516,6 +516,18 @@
       "images": "Images",
       "shapes": "Shapes"
     },
+    "slidePanel": { "ariaLabel": "Presentation slides", "addSlides": "Add slides" },
+    "slideActions": {
+      "blank": "Blank",
+      "useTemplate": "Use template",
+      "speakerNotes": "Speaker notes",
+      "noSpeakerNotes": "No speaker notes for this slide.",
+      "actions": "Slide actions",
+      "duplicate": "Duplicate slide",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "delete": "Delete slide"
+    },
     "header": {
       "export": "Export",
       "exportAs": "Export as",
@@ -676,6 +688,7 @@
     "prompt": "Prompt",
     "stop": "Stop",
     "assistant": "AI Assistant",
+    "closeAssistant": "Close AI assistant",
     "live": "Live",
     "quickPrompts": "QUICK PROMPTS",
     "suggestions": "SUGGESTIONS",
