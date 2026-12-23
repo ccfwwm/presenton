@@ -15,7 +15,7 @@ export enum ThemeType {
 
 export enum LanguageType {
   // Major World Languages
-  Auto = "Auto (English)",
+  Auto = "Chinese (Simplified - 中文, 汉语)",
   English = "English",
   Spanish = "Spanish (Español)",
   French = "French (Français)",

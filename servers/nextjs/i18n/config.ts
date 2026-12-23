@@ -1,6 +1,7 @@
 export const LOCALE_COOKIE = "NEXT_LOCALE";
 
 export const SUPPORTED_LOCALES = [
+  { code: "zh", label: "简体中文", short: "中", dir: "ltr" },
   { code: "en", label: "English", short: "EN", dir: "ltr" },
   { code: "de", label: "Deutsch", short: "DE", dir: "ltr" },
   { code: "ar", label: "العربية", short: "ع", dir: "rtl" },
@@ -8,7 +9,7 @@ export const SUPPORTED_LOCALES = [
 
 export type AppLocale = (typeof SUPPORTED_LOCALES)[number]["code"];
 
-export const DEFAULT_LOCALE: AppLocale = "en";
+export const DEFAULT_LOCALE: AppLocale = "zh";
 
 const LANGUAGE_RANGE = /^([a-z]{1,8}(?:-[a-z0-9]{1,8})*)(?:\s*;\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?$/i;
 
@@ -45,5 +46,5 @@ export function resolveLocale(
     })
     .sort((a, b) => b.quality - a.quality);
 
-  return ranked[0]?.locale ?? DEFAULT_LOCALE;
+  return ranked.find(({ locale }) => locale === "zh")?.locale ?? DEFAULT_LOCALE;
 }

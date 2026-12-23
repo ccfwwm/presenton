@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from starlette.responses import JSONResponse, RedirectResponse
+from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
 import httpx
 import hashlib
 import json
@@ -116,6 +116,20 @@ async def get_status(
     }
 
 
+@API_V1_AUTH_ROUTER.get("/sub2api/embed")
+async def sub2api_embed(request: Request):
+    if not sub2api.enabled():
+        raise HTTPException(status_code=404, detail="Sub2API authentication is disabled")
+    state = sub2api.new_state()
+    response = HTMLResponse(f"""<!doctype html><html lang=\"zh-CN\"><meta charset=\"utf-8\"><title>PPT 创作</title>
+<style>html,body{{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#eef2ff;font-family:system-ui,sans-serif}}.loader{{height:100%;display:grid;place-items:center;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 35%,#303a8c 0,#11172d 42%,#080b16 100%)}}.loader:before,.loader:after{{content:"";position:absolute;width:34vmax;height:34vmax;border:1px solid #9ca8ff55;border-radius:42% 58% 63% 37%;animation:spin 14s linear infinite}}.loader:after{{width:24vmax;height:24vmax;border-color:#e879f955;animation-direction:reverse;animation-duration:10s}}.card{{position:relative;z-index:1;text-align:center;animation:float 2.2s ease-in-out infinite}}.mark{{width:74px;height:54px;margin:auto;border-radius:14px;background:linear-gradient(135deg,#8b5cf6,#22d3ee);box-shadow:0 16px 50px #8b5cf655;position:relative}}.mark:after{{content:"";position:absolute;inset:10px;border:2px solid #fff9;border-radius:6px}}.dots{{margin-top:24px;display:flex;justify-content:center;gap:7px}}.dots i{{width:7px;height:7px;border-radius:50%;background:#c4b5fd;animation:bounce 1s infinite}}.dots i:nth-child(2){{animation-delay:.15s}}.dots i:nth-child(3){{animation-delay:.3s}}@keyframes spin{{to{{transform:rotate(360deg)}}}}@keyframes float{{50%{{transform:translateY(-8px)}}}}@keyframes bounce{{0%,80%,100%{{transform:scale(.6);opacity:.5}}40%{{transform:scale(1);opacity:1}}}}@media (prefers-reduced-motion:reduce){{*,*:before,*:after{{animation:none!important}}}}</style><main class=loader><div class=card><div class=mark></div><p>正在连接 PPT 创作工作区</p><div class=dots><i></i><i></i><i></i></div></div></main>
+<script>const state="{state}";for(const target of [{sub2api.origin()!r}])parent.postMessage({{type:"creative-studio:authorize",state}},target)</script></html>""")
+    response.set_cookie(**_external_state_cookie(request, state, "/"))
+    response.headers["Content-Security-Policy"] = f"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors {sub2api.origin()}"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @API_V1_AUTH_ROUTER.get("/sub2api/start")
 async def start_sub2api_login(request: Request, return_to: str | None = None, switch: bool = False):
     if not sub2api.enabled():
@@ -190,6 +204,20 @@ async def sub2api_callback(
     _set_login_cookie(response, token, request)
     response.delete_cookie("presenton_sub2api_state", path="/")
     return response
+
+
+@API_V1_AUTH_ROUTER.get("/sub2api/account")
+async def sub2api_account(user: User | None = Depends(read_user_from_cookie)):
+    if not user or not user.sub2api_grant:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    profile = await sub2api.session(user.sub2api_grant)
+    account = await sub2api.account(user.sub2api_grant)
+    return JSONResponse({
+        "username": account.get("username") or account.get("email") or profile.get("email"),
+        "email": account.get("email") or profile.get("email"),
+        "balance": account.get("balance"),
+        "recharge_url": f"{sub2api.origin()}/purchase",
+    }, headers={"Cache-Control": "private, no-store"})
 
 
 @API_V1_AUTH_ROUTER.get("/sub2api/runtime")

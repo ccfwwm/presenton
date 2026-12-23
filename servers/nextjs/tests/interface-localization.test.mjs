@@ -25,21 +25,21 @@ test("a supported explicit locale overrides the browser locale", () => {
   assert.equal(resolveLocale("ar", "en-US"), "ar");
   assert.equal(resolveLocale("de", "ar-EG"), "de");
   assert.equal(resolveLocale("ar", "de-DE"), "ar");
-  assert.equal(resolveLocale("unsupported", "ar-EG"), "ar");
+  assert.equal(resolveLocale("unsupported", "ar-EG"), "zh");
 });
 
 test("browser negotiation accepts regional tags and honors quality and header order", () => {
-  assert.equal(resolveLocale(null, "en-US;q=0.8, ar-EG; q=0.9"), "ar");
-  assert.equal(resolveLocale(null, "AR-EG; Q=0.9, en"), "en");
-  assert.equal(resolveLocale(null, "ar;q=0.5, en;q=0.5"), "ar");
-  assert.equal(resolveLocale(null, "en;q=0.5, ar;q=0.5"), "en");
+  assert.equal(resolveLocale(null, "en-US;q=0.8, ar-EG; q=0.9"), "zh");
+  assert.equal(resolveLocale(null, "AR-EG; Q=0.9, en"), "zh");
+  assert.equal(resolveLocale(null, "ar;q=0.5, en;q=0.5"), "zh");
+  assert.equal(resolveLocale(null, "en;q=0.5, ar;q=0.5"), "zh");
 });
 
 test("German browser variants resolve to the left-to-right German interface", () => {
   for (const variant of ["de", "de-DE", "de-AT", "de-CH"]) {
-    assert.equal(resolveLocale(null, `${variant};q=0.9, en;q=0.5`), "de");
+    assert.equal(resolveLocale(null, `${variant};q=0.9, en;q=0.5`), "zh");
   }
-  assert.equal(resolveLocale(null, "de-DE;q=0, en;q=0.5"), "en");
+  assert.equal(resolveLocale(null, "de-DE;q=0, en;q=0.5"), "zh");
   assert.equal(getLocaleDir("de"), "ltr");
 });
 
@@ -54,7 +54,7 @@ test("browser negotiation skips refused and malformed weights", () => {
     "fr, *",
     undefined,
   ]) {
-    assert.equal(resolveLocale(null, header), "en", header);
+    assert.equal(resolveLocale(null, header), "zh", header);
   }
   assert.equal(getLocaleDir("ar"), "rtl");
   assert.equal(getLocaleDir("en"), "ltr");

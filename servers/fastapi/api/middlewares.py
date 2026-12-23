@@ -79,6 +79,7 @@ class SessionAuthMiddleware(BaseHTTPMiddleware):
         "/api/v1/auth/logout",
         "/api/v1/auth/sub2api/start",
         "/api/v1/auth/sub2api/callback",
+        "/api/v1/auth/sub2api/embed",
     }
     _PUBLIC_AUTH_PREFIXES: tuple[str, ...] = ()
     _PUBLIC_APP_DATA_PREFIXES = (

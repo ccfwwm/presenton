@@ -100,6 +100,13 @@ async def session(grant: str) -> dict:
     return payload
 
 
+async def account(grant: str) -> dict:
+    payload = await _request("GET", "/api/v1/creative-studio/account", grant=grant)
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=502, detail="Sub2API returned an invalid account")
+    return payload
+
+
 async def logout(grant: str | None) -> None:
     if not grant:
         return

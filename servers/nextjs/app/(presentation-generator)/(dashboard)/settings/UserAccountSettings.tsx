@@ -1,5 +1,7 @@
 import { UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+import { formatSub2ApiBalance, loadSub2ApiAccount, type Sub2ApiAccount } from "@/utils/sub2apiAccount";
 
 import LogoutButton from "@/components/Auth/LogoutButton";
 
@@ -12,6 +14,8 @@ export default function UserAccountSettings({
 }: UserAccountSettingsProps) {
   const t = useTranslations("settings.account");
   const tSettings = useTranslations("settings");
+  const [accountInfo, setAccountInfo] = useState<Sub2ApiAccount | null>(null);
+  useEffect(() => { void loadSub2ApiAccount().then(setAccountInfo); }, []);
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden font-syne">
@@ -78,8 +82,9 @@ export default function UserAccountSettings({
                     {t("signedInAs")}
                   </p>
                   <p className="mt-1 truncate text-sm font-semibold text-[#191919]">
-                    {username}
+                    {accountInfo?.email || accountInfo?.username || username}
                   </p>
+                  {accountInfo && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#555]"><span>余额 ¥{formatSub2ApiBalance(accountInfo.balance)}</span>{accountInfo.recharge_url && <a href={accountInfo.recharge_url} target="_blank" rel="noreferrer" className="rounded-full bg-[#7C51F8] px-3 py-1.5 font-semibold text-white hover:bg-[#6d46e6]">充值</a>}</div>}
                 </div>
               </div>
 
