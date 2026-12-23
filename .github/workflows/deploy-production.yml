@@ -69,7 +69,8 @@ jobs:
         run: |
           install -d -m 700 "$HOME/.ssh"
           umask 077
-          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/id_ed25519"
-          printf '%s\n' "$HOST_KEY" > "$HOME/.ssh/known_hosts"
+          test -n "$HOST_KEY" && test -n "$SSH_KEY" || exit 1
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$HOST_KEY" | tr -d '\r' > "$HOME/.ssh/known_hosts"
           printf '%s\n' "$REGISTRY_TOKEN" | ssh -o StrictHostKeyChecking=yes -p 20438 root@38.150.116.202 "$GITHUB_SHA"
           curl -fsS https://ppt.aicodeme.xyz/api/v1/auth/status | jq -e '.external_auth == true'

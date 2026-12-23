@@ -1,6 +1,6 @@
 # Presenton 与 Sub2API 部署说明
 
-本派生项目基于 `presenton/presenton`，保留 Apache-2.0、LICENSE、NOTICE 和上游版权声明。公开仓库只包含 Presenton 侧改动，Sub2API 代码、服务器配置、密钥和生产数据保留在私有环境。
+本派生项目基于 `presenton/presenton`，保留 Apache-2.0、LICENSE、NOTICE 和上游版权声明。公开仓库只包含 Presenton 侧改动，Sub2API 的通用授权代码在独立仓库发布。服务器环境文件、真实模型目录、密钥和数据不进仓库。
 
 ## 认证
 
@@ -25,4 +25,4 @@ docker compose -f compose.production.yml up -d
 
 ## GitHub Actions
 
-推送 `main` 会构建 GHCR 的 amd64/arm64 镜像，并通过 SSH 更新服务器上的镜像版本文件。Actions 只读取 `PRODUCTION_SSH_KEY`，Sub2API secret 和 `.env` 永远不进入仓库或日志。部署失败时保留上一镜像 SHA，可把 `PRESENTON_IMAGE` 改回上一版本执行回滚。
+推送 `main` 会构建 GHCR 的 amd64/arm64 镜像，并通过 SSH 更新服务器上的镜像版本文件。Actions 使用独立受限 SSH 密钥 PRODUCTION_SSH_KEY、已核对的主机公钥 PRODUCTION_KNOWN_HOSTS 和当次工作流的只读拉取令牌，Sub2API secret 和 `.env` 永远不进入仓库或日志。部署失败时保留上一镜像 SHA，可把 `PRESENTON_IMAGE` 改回上一版本执行回滚。
