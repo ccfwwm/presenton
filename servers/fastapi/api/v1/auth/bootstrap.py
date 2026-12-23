@@ -16,6 +16,7 @@ from models.sql.presentation import PresentationModel
 from models.sql.slide import SlideModel
 from models.sql.template_v2 import TemplateV2
 from models.sql.webhook_subscription import WebhookSubscription
+from services import sub2api
 from services.database import async_session_maker
 from api.v1.auth.config import (
     get_legacy_admin_credentials,
@@ -42,6 +43,9 @@ def _validate_new_environment_username(username: str) -> None:
 
 async def bootstrap_database_admin() -> None:
     """Migrate the old single-admin account or initialize it from environment."""
+    if sub2api.enabled():
+        # External accounts have individual workspaces and no local bootstrap admin.
+        return
     async with async_session_maker() as session:
         admin = await session.scalar(
             select(User).where(User.is_superuser.is_(True)).limit(1)

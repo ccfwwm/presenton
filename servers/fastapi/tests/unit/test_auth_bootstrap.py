@@ -23,6 +23,31 @@ async def _create_auth_database(database_path):
     return engine, session_maker
 
 
+def test_sub2api_restart_keeps_external_users_without_local_admin(monkeypatch, tmp_path):
+    monkeypatch.setenv("SUB2API_ORIGIN", "https://gateway.example.test")
+    monkeypatch.setenv("SUB2API_SECRET", "test-only-" * 4)
+
+    async def runner():
+        engine, session_maker = await _create_auth_database(tmp_path / "auth.db")
+        monkeypatch.setattr(bootstrap, "async_session_maker", session_maker)
+        try:
+            async with session_maker() as session:
+                session.add(User(username="external", sub2api_subject="member", hashed_password="unused"))
+                await session.commit()
+            await bootstrap.bootstrap_database_admin()
+            async with session_maker() as session:
+                user = (await session.scalars(select(User))).one()
+                assert user.sub2api_subject == "member"
+                assert not user.is_superuser
+            monkeypatch.delenv("SUB2API_ORIGIN")
+            with pytest.raises(RuntimeError, match="no bootstrap administrator"):
+                await bootstrap.bootstrap_database_admin()
+        finally:
+            await engine.dispose()
+
+    asyncio.run(runner())
+
+
 def test_reset_auth_recovers_admin_without_replacing_account(
     monkeypatch, tmp_path
 ):
