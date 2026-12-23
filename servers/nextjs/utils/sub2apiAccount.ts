@@ -25,6 +25,12 @@ export function openRecharge(event: MouseEvent<HTMLAnchorElement>) {
   window.parent.postMessage({ type: "creative-studio:purchase" }, event.currentTarget.origin);
 }
 
+export function openWorkbench(event: MouseEvent<HTMLAnchorElement>) {
+  if (window.parent === window) return;
+  event.preventDefault();
+  window.parent.postMessage({ type: "creative-studio:workbench" }, event.currentTarget.origin);
+}
+
 export function formatSub2ApiBalance(balance: Sub2ApiAccount["balance"]): string {
   if (balance === null || balance === undefined || balance === "") return "--";
   const value = Number(balance);

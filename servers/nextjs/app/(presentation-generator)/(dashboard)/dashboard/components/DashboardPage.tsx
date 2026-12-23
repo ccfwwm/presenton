@@ -28,7 +28,7 @@ import { sanitizeAnalyticsError } from "@/utils/analytics";
 import { IMAGE_PROVIDERS, LLM_PROVIDERS } from "@/utils/providerConstants";
 import { BlankPresentationDialog } from "./BlankPresentationDialog";
 import styles from "./dashboardMotion.module.css";
-import { openRecharge, formatSub2ApiBalance, loadSub2ApiAccount, type Sub2ApiAccount } from "@/utils/sub2apiAccount";
+import { openRecharge, openWorkbench, formatSub2ApiBalance, loadSub2ApiAccount, type Sub2ApiAccount } from "@/utils/sub2apiAccount";
 
 const APP_UPDATE_URL = "https://presenton.ai/download";
 
@@ -295,9 +295,9 @@ function DashboardHeader() {
             {account?.email && <span className="max-w-40 truncate text-xs text-[#4A4A4A]">{account.email}</span>}
             {account && <span className="whitespace-nowrap text-xs text-[#555]">余额 ${formatSub2ApiBalance(account.balance)}</span>}
             {account?.recharge_url && <a href={account.recharge_url} onClick={openRecharge} className="whitespace-nowrap rounded-full bg-[#7A5AF8] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#6845df]">充值</a>}
-            <Link href="/upload" className={dashboardHeaderPill + " h-[29.6px] gap-2 px-2.5"}>
+            <Link href={account?.workbench_url || "/upload"} className={dashboardHeaderPill + " h-[29.6px] gap-2 px-2.5"} onClick={account?.workbench_url ? openWorkbench : undefined}>
               <LayoutDashboard className="h-4 w-4 text-[#6847F4]" aria-hidden="true" />
-              <span className="font-syne text-sm font-medium text-[#191919]">{tNav("newPresentation")}</span>
+              <span className="font-syne text-sm font-medium text-[#191919]">词元创意坊</span>
             </Link>
           </div>
 

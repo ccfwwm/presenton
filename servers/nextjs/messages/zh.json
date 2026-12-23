@@ -323,13 +323,13 @@
     },
     "communityDesign": "社区设计",
     "header": {
-      "dashboardAria": "Presenton 工作台",
+      "dashboardAria": "词元PPT工作台",
       "configureAria": "账号设置",
       "starAria": "GitHub 项目",
       "discordAria": "社区交流",
       "star": "GitHub",
       "byok": "自备模型",
-      "presenton": "Presenton"
+      "presenton": "词元PPT"
     },
     "mode": {
       "label": "演示文稿模式",
@@ -825,7 +825,7 @@
   },
   "dashboard": {
     "heading": "工作台",
-    "joinDiscord": "工作台入口",
+    "joinDiscord": "词元创意坊",
     "updateApp": "更新 Presenton",
     "actions": "开始创作",
     "createNew": "新建演示文稿",

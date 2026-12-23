@@ -29,7 +29,7 @@ export default function GenerateHeader() {
   return (
     <header className="h-[66px] bg-white">
       <Wrapper className="flex h-full items-center justify-between gap-3 px-4 sm:px-10 lg:px-20">
-        <Link href="/dashboard" aria-label={t("dashboardAria")} className="flex shrink-0 items-center gap-2 rounded-full focus-visible:ring-2 focus-visible:ring-[#7A5AF8]"><Image src="/logo-with-bg.png" alt="Presenton" width={40} height={41} /><span className="hidden font-semibold sm:block">PPT 创作</span></Link>
+        <Link href="/dashboard" aria-label={t("dashboardAria")} className="flex shrink-0 items-center gap-2 rounded-full focus-visible:ring-2 focus-visible:ring-[#7A5AF8]"><Image src="/logo-with-bg.png" alt="词元PPT" width={40} height={41} /><span className="hidden font-semibold sm:block">词元PPT</span></Link>
         <div className="flex h-[42px] min-w-0 items-center gap-2 rounded-xl border border-[#EDEEEF] bg-white px-2 font-syne text-sm text-[#191919] sm:gap-3 sm:px-3">
           <Link href="/dashboard" aria-label={nav("dashboard")} className="flex shrink-0 items-center gap-1.5 font-medium hover:text-violet-500">
             <LayoutDashboard size={16} aria-hidden="true" />
