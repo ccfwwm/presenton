@@ -622,7 +622,7 @@ function TextsPanel({
     <div className="h-full overflow-y-auto bg-white hide-scrollbar">
       <div className="px-[clamp(14px,1.4vw,20px)] pb-3 pt-[clamp(22px,2vw,28px)]">
         <h3 className="mb-5 text-[15px] font-medium leading-5 text-[#191919]">
-          Text Styles
+          {locale === "zh" ? "文本样式" : "Text Styles"}
         </h3>
 
         <div className="space-y-2">
@@ -713,7 +713,7 @@ function TextsPanel({
                     "group min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A5AF8]/40 focus-visible:ring-offset-2",
                     disabled && "cursor-not-allowed opacity-50",
                   )}
-                  aria-label={`Add ${item.label}`}
+                  aria-label={`${useLocale() === "zh" ? "添加" : "Add"} ${paletteLabel(item.label, useLocale())}`}
                 >
                   <span className="block aspect-[4/3] w-full overflow-hidden bg-[#F6F6F9] transition-[box-shadow,transform] duration-150 group-hover:-translate-y-0.5 group-hover:shadow-[0_8px_20px_rgba(67,56,202,0.10)]">
                     <InsertPalettePreview
@@ -781,7 +781,7 @@ function ChartsPanel({
 
         <div className="mt-7 flex items-end justify-between gap-3">
           <h3 className="text-[17px] font-medium leading-6 text-[#191919]">
-            Charts
+            {locale === "zh" ? "图表" : "Charts"}
           </h3>
           <span className="text-[11px] tabular-nums text-[#A1A1AA]">
             {visibleItems.length}
@@ -806,7 +806,7 @@ function ChartsPanel({
                   "group min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A5AF8]/40 focus-visible:ring-offset-2",
                   disabled && "cursor-not-allowed opacity-50",
                 )}
-                aria-label={`Add ${item.label}`}
+                aria-label={`${useLocale() === "zh" ? "添加" : "Add"} ${paletteLabel(item.label, useLocale())}`}
               >
                 <span className="block aspect-video w-full overflow-hidden bg-[#F7F7FA] transition-[box-shadow,transform] duration-150 group-hover:-translate-y-0.5 group-hover:shadow-[0_8px_20px_rgba(67,56,202,0.10)]">
                   <InsertPalettePreview
@@ -816,7 +816,7 @@ function ChartsPanel({
                   />
                 </span>
                 <span className="mt-2 block truncate text-[14px] font-normal leading-5 text-[#27272A]">
-                  {item.label}
+                  {paletteLabel(item.label, locale)}
                 </span>
               </button>
             ))}
@@ -861,7 +861,7 @@ function ImagesPanel({
     <div className="h-full overflow-y-auto bg-white hide-scrollbar">
       <div className="sticky top-0 z-20 bg-white/95 px-4 pb-[10px] pt-8 backdrop-blur-sm">
         <h3 className="font-['Syne'] text-[14px] font-normal leading-normal text-[#191919]">
-          Images
+          {useLocale() === "zh" ? "图片" : "Images"}
         </h3>
       </div>
 
@@ -900,8 +900,8 @@ function ImagesPanel({
                   group.cardClassName(item),
                   disabled && "cursor-not-allowed opacity-50",
                 )}
-                aria-label={`Add ${item.label}`}
-                title={item.label}
+                aria-label={`${useLocale() === "zh" ? "添加" : "Add"} ${paletteLabel(item.label, useLocale())}`}
+                title={paletteLabel(item.label, useLocale())}
               >
                 <span className="block h-full w-full overflow-hidden rounded-[inherit] bg-[#F6F6F9] ring-1 ring-inset ring-transparent transition-[box-shadow,transform] duration-150 group-hover:-translate-y-0.5 group-hover:shadow-[0_7px_18px_rgba(39,39,42,0.12)] group-hover:ring-[#D8D0FF] group-focus-visible:ring-2 group-focus-visible:ring-inset group-focus-visible:ring-[#7A5AF8]/40">
                   <InsertPalettePreview
@@ -1042,7 +1042,7 @@ function ShapesPanel({
                             disabled &&
                               "cursor-not-allowed opacity-50",
                           )}
-                          aria-label={`${locale === "zh" ? "添加" : "Add"} ${paletteLabel(item.label, locale)}`}
+                          aria-label={`${useLocale() === "zh" ? "添加" : "Add"} ${paletteLabel(item.label, useLocale())}`}
                           title={paletteLabel(item.label, locale)}
                         >
                           <span className="block aspect-video w-full overflow-hidden rounded-[inherit] transition-shadow group-hover:ring-1 group-hover:ring-inset group-hover:ring-[#D9D0FF] group-focus-visible:ring-2 group-focus-visible:ring-inset group-focus-visible:ring-[#7A5AF8]/40">
@@ -1158,7 +1158,7 @@ function InfographicsPanel({
                   "group min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A5AF8]/40 focus-visible:ring-offset-2",
                   disabled && "cursor-not-allowed opacity-50",
                 )}
-                aria-label={`Add ${item.label}`}
+                aria-label={`${useLocale() === "zh" ? "添加" : "Add"} ${paletteLabel(item.label, useLocale())}`}
               >
                 <span className="block aspect-video w-full overflow-hidden bg-[#F7F7FA] transition-[box-shadow,transform] duration-150 group-hover:-translate-y-0.5 group-hover:shadow-[0_8px_20px_rgba(67,56,202,0.10)]">
                   <InsertPalettePreview
@@ -1168,7 +1168,7 @@ function InfographicsPanel({
                   />
                 </span>
                 <span className="mt-2 block truncate text-[14px] font-normal leading-5 text-[#27272A]">
-                  {item.label}
+                  {paletteLabel(item.label, locale)}
                 </span>
               </button>
             ))}
@@ -2402,4 +2402,3 @@ const PresentationActions = (props: PresentationActionsProps) => {
 };
 
 export default PresentationActions;
-
