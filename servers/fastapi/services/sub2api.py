@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-import re
+import asyncio
 import base64
+import re
 import os
 import secrets
 from dataclasses import dataclass, field
@@ -212,32 +213,39 @@ async def model_catalog(grant: str, group_ids: set[str] | None = None) -> list[d
     catalog = []
     async with _client() as client:
         groups = await _request("GET", "/api/v1/creative-studio/groups", grant=grant, client=client)
-        for group in groups or []:
-            gid = str(group["id"])
-            if group_ids is not None and gid not in group_ids:
+        eligible = [
+            group for group in groups or []
+            if (group_ids is None or str(group["id"]) in group_ids)
+            and not (group.get("claude_code_only") and group.get("platform") == "anthropic")
+        ]
+        # Keep the catalog order stable while awaiting independent read-only listings.
+        listings = await asyncio.gather(*(
+            _request("GET", f"/api/v1/creative-studio/groups/{group['id']}/models", grant=grant, client=client)
+            for group in eligible
+        ), return_exceptions=True)
+    for group, listing in zip(eligible, listings):
+        if isinstance(listing, BaseException):
+            raise listing
+        gid = str(group["id"])
+        platform = group.get("platform", "")
+        seen = set()
+        for item in listing or []:
+            model = item.get("id")
+            if not isinstance(model, str) or not model or model in seen:
                 continue
-            platform = group.get("platform", "")
-            if group.get("claude_code_only") and platform == "anthropic":
+            route = _route(platform, model)
+            if not route:
                 continue
-            listing = await _request("GET", f"/api/v1/creative-studio/groups/{gid}/models", grant=grant, client=client)
-            seen = set()
-            for item in listing or []:
-                model = item.get("id")
-                if not isinstance(model, str) or not model or model in seen:
-                    continue
-                route = _route(platform, model)
-                if not route:
-                    continue
-                seen.add(model)
-                capability, protocol = route
-                catalog.append({
-                    "group_id": gid, "group_name": group.get("name") or gid,
-                    "rate_multiplier": group.get("effective_rate_multiplier", group.get("rate_multiplier")),
-                    "image_rate_multiplier": group.get("image_rate_multiplier"),
-                    "image_price_1k": group.get("image_price_1k"),
-                    "id": model, "name": item.get("name") or model,
-                    "capability": capability, "protocol": protocol,
-                })
+            seen.add(model)
+            capability, protocol = route
+            catalog.append({
+                "group_id": gid, "group_name": group.get("name") or gid,
+                "rate_multiplier": group.get("effective_rate_multiplier", group.get("rate_multiplier")),
+                "image_rate_multiplier": group.get("image_rate_multiplier"),
+                "image_price_1k": group.get("image_price_1k"),
+                "id": model, "name": item.get("name") or model,
+                "capability": capability, "protocol": protocol,
+            })
     return catalog
 
 
