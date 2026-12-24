@@ -21,6 +21,21 @@ export interface MergeAttachmentsResult<T extends AttachmentLike> {
 
 const attachmentKey = (file: AttachmentLike) => `${file.name}\u0000${file.size}`;
 
+// Clipboard screenshots often share the name image.png. The upload endpoint
+// writes the whole batch into one directory, so keep distinct names on disk.
+export function withUniqueFilenames(files: File[]): File[] {
+  const used = new Set<string>();
+  return files.map((file) => {
+    const dot = file.name.lastIndexOf(".");
+    let name = file.name;
+    for (let index = 2; used.has(name); index++) {
+      name = `${file.name.slice(0, dot)}-${index}${file.name.slice(dot)}`;
+    }
+    used.add(name);
+    return name === file.name ? file : new File([file], name, file);
+  });
+}
+
 /**
  * Adds newly picked files to the current attachments. With `multiple`, picks
  * accumulate (a second pick appends to the first), skipping files that are

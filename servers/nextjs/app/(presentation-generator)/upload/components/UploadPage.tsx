@@ -19,6 +19,7 @@ import { clearOutlines, setPresentationId } from "@/store/slices/presentationGen
 import { PromptInput } from "./PromptInput";
 import { LanguageType, PresentationConfig, ToneType, VerbosityType } from "../type";
 import SupportingDoc from "./SupportingDoc";
+import { withUniqueFilenames } from "../utils/attachments";
 import { notify } from "@/components/ui/sonner";
 import { PresentationGenerationApi } from "../../services/api/presentation-generation";
 import { OverlayLoader } from "@/components/ui/overlay-loader";
@@ -457,7 +458,7 @@ const UploadPage = ({
     let documents = [];
 
     if (files.length > 0) {
-      const uploadResponse = await PresentationGenerationApi.uploadDoc(files);
+      const uploadResponse = await PresentationGenerationApi.uploadDoc(withUniqueFilenames(files));
       documents = uploadResponse;
     }
 
@@ -651,29 +652,27 @@ const UploadPage = ({
         </div>
 
         <div data-generate-guide="prompt" className="motion-enter motion-delay-2">
-        <PromptInput
-          value={config.prompt}
-          variant={generationMode}
-          references={
-            communityEnabled && generationMode === "smart" && communityReference
-              ? [{ id: String(communityReference.id), label: communityReference.title || t("communityDesign") }]
-              : []
-          }
-          onRemoveReference={() =>
-            handleCommunityReferenceChange(null, "prompt_reference")
-          }
-          onChange={(value) => handleConfigChange("prompt", value)}
-          onSubmit={handleGeneratePresentation}
-          hasAttachments={files.length > 0}
-          footer={
-            <SupportingDoc
-              files={files}
-              onFilesChange={setFiles}
-              onSubmit={handleGeneratePresentation}
-              disabled={loadingState.isLoading}
+          <SupportingDoc
+            files={files}
+            onFilesChange={setFiles}
+            onSubmit={handleGeneratePresentation}
+            disabled={loadingState.isLoading}
+          >
+            <PromptInput
+              value={config.prompt}
+              variant={generationMode}
+              references={
+                communityEnabled && generationMode === "smart" && communityReference
+                  ? [{ id: String(communityReference.id), label: communityReference.title || t("communityDesign") }]
+                  : []
+              }
+              onRemoveReference={() =>
+                handleCommunityReferenceChange(null, "prompt_reference")
+              }
+              onChange={(value) => handleConfigChange("prompt", value)}
+              onSubmit={loadingState.isLoading ? undefined : handleGeneratePresentation}
             />
-          }
-        />
+          </SupportingDoc>
         </div>
 
       </div>

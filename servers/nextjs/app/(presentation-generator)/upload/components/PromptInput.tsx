@@ -3,7 +3,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyboardEvent } from "react";
 
 interface PromptReference {
   id: string;
@@ -16,9 +16,7 @@ interface PromptInputProps {
   references?: PromptReference[];
   onRemoveReference?: (id: string) => void;
   variant?: "smart" | "standard";
-  footer?: ReactNode;
   onSubmit?: () => void;
-  hasAttachments?: boolean;
 }
 
 export function PromptInput({
@@ -26,9 +24,7 @@ export function PromptInput({
   onChange,
   references = [],
   onRemoveReference,
-  footer,
   onSubmit,
-  hasAttachments = false,
 }: PromptInputProps) {
   const t = useTranslations("upload.prompt");
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -39,12 +35,7 @@ export function PromptInput({
   };
 
   return (
-    <div
-      className={cn(
-        "relative flex flex-col gap-2.5 rounded-xl border border-[#3088d599]  bg-white px-[10px] py-3 font-syne shadow-[0_4px_12px_rgba(0,0,0,0.04)]",
-        hasAttachments ? "min-h-[215px]" : "min-h-[174px]",
-      )}
-    >
+    <>
       {references.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           {references.map((reference) => (
@@ -90,8 +81,6 @@ export function PromptInput({
           />
         </div>
       </div>
-
-      {footer}
-    </div>
+    </>
   );
 }

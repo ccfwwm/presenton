@@ -391,10 +391,11 @@
     },
     "prompt": {
       "label": "Presentation brief",
-      "placeholder": "Describe your topic, audience, and key points, or attach supporting documents.",
+      "placeholder": "Describe your topic, audience, and key points. Drop files here or paste screenshots and documents.",
       "removeReferenceAria": "Remove {label}"
     },
     "attachments": {
+      "dropHere": "Drop to attach files",
       "listAria": "Attached files",
       "removeAria": "Remove {name}",
       "attachMore": "Attach more ({count})",

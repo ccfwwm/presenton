@@ -406,12 +406,13 @@
     },
     "prompt": {
       "label": "演示文稿简介",
-      "placeholder": "描述主题、受众和要点，也可以上传参考文档。",
+      "placeholder": "描述主题、受众和要点。可拖入文件，或粘贴截图和文档。",
       "removeReferenceAria": "移除 {label}",
       "title": "演示文稿主题"
     },
     "attachments": {
-      "listAria": "已上传文件",
+      "dropHere": "松开即可添加附件",
+      "listAria": "已添加的附件",
       "removeAria": "移除 {name}",
       "attachMore": "继续添加（{count}）",
       "attach": "上传文件",
@@ -434,7 +435,7 @@
       "setupTitle": "选择幻灯片设计方式",
       "setupDescription": "智能模式按内容设计版式，标准模式使用所选模板。也可以调整页数、语言和高级设置。",
       "promptTitle": "写下演示文稿简介",
-      "promptDescription": "描述主题、受众和要点，也可以上传参考文档。",
+      "promptDescription": "描述主题、受众和要点。可将文件拖入输入框，粘贴截图或文档，也可以点击回形针添加附件。",
       "designsTitle": "选择可选设计参考",
       "designsDescription": "搜索并预览社区设计，然后选择使用。",
       "generateTitle": "生成演示文稿",

@@ -394,10 +394,11 @@
     },
     "prompt": {
       "label": "Präsentationsbriefing",
-      "placeholder": "Beschreibe Thema, Publikum und Kernaussagen oder hänge ergänzende Dokumente an.",
+      "placeholder": "Beschreibe Thema, Publikum und Kernaussagen. Ziehe Dateien hierher oder füge Screenshots und Dokumente ein.",
       "removeReferenceAria": "{label} entfernen"
     },
     "attachments": {
+      "dropHere": "Zum Anhängen loslassen",
       "listAria": "Angehängte Dateien",
       "removeAria": "{name} entfernen",
       "attachMore": "Weitere Dateien anhängen ({count})",

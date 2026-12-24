@@ -2,15 +2,17 @@
 
 import Image from "next/image";
 
-import type { ChangeEvent, DragEvent } from "react";
-import { File, X } from "lucide-react";
+import { useMemo, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type ReactNode } from "react";
+import { File as FileIcon, FileUp, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { notify } from "@/components/ui/sonner";
+import { cn } from "@/lib/utils";
 
-import { mergeAttachments } from "../utils/attachments";
+import { mergeAttachments, withUniqueFilenames } from "../utils/attachments";
 
 interface SupportingDocProps {
+  children: ReactNode;
   files: File[];
   onFilesChange: (files: File[]) => void;
   onSubmit: () => void;
@@ -27,7 +29,16 @@ const ALLOWED_EXTENSIONS = [
 ];
 const ACCEPT = ALLOWED_EXTENSIONS.join(",");
 
+function readFiles(data: DataTransfer) {
+  if (data.files.length) return Array.from(data.files);
+  return Array.from(data.items)
+    .filter((item) => item.kind === "file")
+    .map((item) => item.getAsFile())
+    .filter((file): file is File => file !== null);
+}
+
 export default function SupportingDoc({
+  children,
   files,
   onFilesChange,
   onSubmit,
@@ -35,7 +46,10 @@ export default function SupportingDoc({
   multiple = true,
 }: SupportingDocProps) {
   const t = useTranslations("upload.attachments");
+  const [dragging, setDragging] = useState(false);
+  const displayFiles = useMemo(() => withUniqueFilenames(files), [files]);
   const addFiles = (candidates: File[]) => {
+    if (disabled) return;
     const allowed = candidates.filter(isAllowedFile);
     const rejected = candidates.length - allowed.length;
     if (rejected > 0) {
@@ -73,36 +87,77 @@ export default function SupportingDoc({
     event.currentTarget.value = "";
   };
 
-  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    const data = event.dataTransfer;
+    if (!data.types.includes("Files") && !data.files.length) return;
     event.preventDefault();
-    if (!disabled) addFiles(Array.from(event.dataTransfer.files ?? []));
+    event.dataTransfer.dropEffect = disabled ? "none" : "copy";
+    setDragging(!disabled);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    setDragging(false);
+    const dropped = readFiles(event.dataTransfer);
+    if (!dropped.length && !event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    if (!disabled && !dropped.length) {
+      notify.warning(t("unsupportedTitle"), t("unsupportedBody"));
+      return;
+    }
+    addFiles(dropped);
+  };
+
+  const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
+    const pasted = readFiles(event.clipboardData);
+    if (!pasted.length) return;
+    event.preventDefault();
+    addFiles(pasted.map((file) => {
+      if (file.name.includes(".") || !file.type.startsWith("image/")) return file;
+      return new File([file], `${file.name || "image"}.${file.type.slice(6)}`, { type: file.type });
+    }));
   };
 
   return (
     <div
-      className="flex flex-col gap-2.5 rounded-md"
+      className={cn(
+        "relative flex flex-col gap-2.5 rounded-xl border border-[#3088d599] bg-white px-[10px] py-3 font-syne shadow-[0_4px_12px_rgba(0,0,0,0.04)]",
+        files.length ? "min-h-[215px]" : "min-h-[174px]",
+      )}
       data-testid="attachments-uploader"
-      onDragOver={(event) => event.preventDefault()}
+      onDragEnter={handleDragOver}
+      onDragOver={handleDragOver}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+      }}
       onDrop={handleDrop}
+      onPaste={handlePaste}
     >
+      {dragging && !disabled && (
+        <div role="status" className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-violet-500 bg-violet-50/95 text-sm font-medium text-violet-800 dark:bg-zinc-900/95 dark:text-violet-200">
+          <FileUp aria-hidden="true" className="h-6 w-6" />
+          {t("dropHere")}
+        </div>
+      )}
+      {children}
       {files.length > 0 && (
         <ul
           className="flex flex-wrap items-center gap-2"
           data-testid="file-list"
           aria-label={t("listAria")}
         >
-          {files.map((file, index) => (
+          {displayFiles.map((file, index) => (
             <li
               key={`${file.name}-${file.size}-${index}`}
               className="inline-flex h-[30px] max-w-full items-center gap-2 rounded-md border border-[#EDEEEF] bg-[#F6F6F9] px-2 font-manrope text-[11px] text-[#333333]"
               data-testid="attached-file-item"
             >
-              <File className="h-3.5 w-3.5 shrink-0 text-[#7A5AF8]" />
+              <FileIcon className="h-3.5 w-3.5 shrink-0 text-[#7A5AF8]" />
               <span className="max-w-[180px] truncate" title={file.name}>
                 {file.name}
               </span>
               <button
                 type="button"
+                disabled={disabled}
                 onClick={() =>
                   onFilesChange(files.filter((_, fileIndex) => fileIndex !== index))
                 }
