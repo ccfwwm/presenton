@@ -377,6 +377,11 @@
       "selectVerbosity": "Ausführlichkeit auswählen",
       "includeToc": "Inhaltsverzeichnis einfügen",
       "titleSlide": "Titelfolie",
+      "modelsTitle": "Standardmodelle",
+      "modelsDescription": "Wähle zuerst eine Gruppe und dann ein Modell. Änderungen gelten nach dem Speichern.",
+      "modelsUnavailable": "Modelle konnten nicht geladen werden.",
+      "modelsSaveFailed": "Speichern fehlgeschlagen. Prüfe deine Gruppenberechtigungen.",
+      "saving": "Wird gespeichert…",
       "closeAdvanced": "Erweiterte Einstellungen schließen",
       "toneOptions": {
         "default": "Standard",
@@ -915,6 +920,15 @@
       "body": "Beende deine Sitzung für diese Instanz. Um die App und die API wieder zu nutzen, musst du dich erneut anmelden."
     },
     "account": {
+      "textGroup": "Chatgruppe",
+      "imageGroup": "Bildgruppe",
+      "selectGroup": "Gruppe wählen",
+      "selectModel": "Modell wählen",
+      "noText": "Keine Chatmodelle verfügbar",
+      "noImage": "Keine Bildmodelle verfügbar",
+      "syncImages": "Synchron",
+      "openaiCompatible": "OpenAI-kompatibel",
+      "asyncImages": "Asynchron",
       "ariaLabel": "Kontoeinstellungen",
       "account": "Konto",
       "review": "Sieh dir dein angemeldetes Konto an oder beende die aktuelle Sitzung.",

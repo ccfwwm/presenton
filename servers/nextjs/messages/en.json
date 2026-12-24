@@ -374,6 +374,11 @@
       "selectVerbosity": "Select verbosity",
       "includeToc": "Include Table of Content",
       "titleSlide": "Title Slide",
+      "modelsTitle": "Default models",
+      "modelsDescription": "Choose a group, then a model in that group. Changes take effect when saved.",
+      "modelsUnavailable": "Unable to load models. Please try again.",
+      "modelsSaveFailed": "Unable to save. Check your group access and try again.",
+      "saving": "Saving…",
       "closeAdvanced": "Close advanced settings",
       "toneOptions": {
         "default": "Default",
@@ -907,6 +912,15 @@
       "body": "End your session on this deployment. You will need to sign in again to use the app and access the API."
     },
     "account": {
+      "textGroup": "Chat group",
+      "imageGroup": "Image group",
+      "selectGroup": "Select group",
+      "selectModel": "Select model",
+      "noText": "No chat models available",
+      "noImage": "No image models available",
+      "syncImages": "Sync images",
+      "openaiCompatible": "OpenAI compatible",
+      "asyncImages": "Async images",
       "ariaLabel": "Account settings",
       "account": "Account",
       "review": "Review your signed-in account and end the current session.",

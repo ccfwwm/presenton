@@ -13,6 +13,7 @@ export interface LLMConfig {
   // Google
   GOOGLE_API_KEY?: string;
   GOOGLE_MODEL?: string;
+  GOOGLE_IMAGE_MODEL?: string;
 
   // Vertex AI
   VERTEX_API_KEY?: string;
