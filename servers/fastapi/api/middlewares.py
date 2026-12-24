@@ -194,23 +194,7 @@ class SessionAuthMiddleware(BaseHTTPMiddleware):
             if gateway is not None:
                 request.state.sub2api_gateway = gateway
                 gateway_env = dict(os.environ)
-                gateway_env.update({
-                    "LLM": "litellm",
-                    "SUB2API_USER_GATEWAY": "1",
-                    "LITELLM_BASE_URL": gateway.base_url,
-                    "LITELLM_API_KEY": gateway.api_key,
-                    "LITELLM_MODEL": gateway.model,
-                })
-                if gateway.image_model:
-                    gateway_env.update({
-                        "IMAGE_PROVIDER": "openai_compatible",
-                        "OPENAI_COMPAT_IMAGE_BASE_URL": gateway.base_url,
-                        "OPENAI_COMPAT_IMAGE_API_KEY": gateway.image_key,
-                        "DISABLE_IMAGE_GENERATION": "false",
-                        "OPENAI_COMPAT_IMAGE_MODEL": gateway.image_model,
-                    })
-                else:
-                    gateway_env["DISABLE_IMAGE_GENERATION"] = "true"
+                gateway_env.update(gateway.environment())
             context_token = set_current_owner_id(principal.user_id)
             admin_context_token = set_current_owner_is_admin(principal.is_admin)
             try:

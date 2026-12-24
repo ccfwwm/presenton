@@ -266,12 +266,13 @@ async def save_sub2api_models(
         raise HTTPException(status_code=400, detail="Invalid model preferences") from None
     if not isinstance(preferences, dict):
         raise HTTPException(status_code=400, detail="Invalid model preferences")
-    catalog = await sub2api.model_catalog(user.sub2api_grant)
-    text = next((item for item in catalog if item["group_id"] == str(preferences.get("text_group_id")) and item["id"] == preferences.get("text_model") and sub2api._is_text_model(item["id"])), None)
-    image = next((item for item in catalog if item["group_id"] == str(preferences.get("image_group_id")) and item["id"] == preferences.get("image_model") and sub2api._is_image_model(item["id"])), None)
-    needs_image = any(sub2api._is_image_model(item["id"]) for item in catalog)
+    catalog = await sub2api.preference_catalog(user.sub2api_grant, preferences)
+    text = sub2api.selected_model(catalog, preferences, "text")
+    image = sub2api.selected_model(catalog, preferences, "image")
+    needs_image = any(item["capability"] == "image" for item in catalog)
     if not text or (not image and (needs_image or preferences.get("image_model") or preferences.get("image_group_id"))):
         raise HTTPException(status_code=403, detail="所选模型不在当前账号可用目录中")
+    gateway = await sub2api.resolve_gateway(user.sub2api_grant, text, image)
     value = {"text_group_id": text["group_id"], "text_model": text["id"]}
     if image:
         value.update(image_group_id=image["group_id"], image_model=image["id"])
@@ -282,7 +283,7 @@ async def save_sub2api_models(
     else:
         session.add(KeyValueSqlModel(key=key, value=value))
     await session.commit()
-    return JSONResponse({"preferences": value}, headers={"Cache-Control": "private, no-store"})
+    return JSONResponse({"preferences": value, "config": gateway.public_config()}, headers={"Cache-Control": "private, no-store"})
 
 
 @API_V1_AUTH_ROUTER.get("/sub2api/runtime")
@@ -292,14 +293,7 @@ async def sub2api_runtime(request: Request):
         raise HTTPException(status_code=404, detail="Sub2API authentication is disabled")
     return JSONResponse({
         "configured": True,
-        "config": {
-            "LLM": "litellm",
-            "LITELLM_BASE_URL": gateway.base_url,
-            "LITELLM_MODEL": gateway.model,
-            "DISABLE_IMAGE_GENERATION": not gateway.image_model,
-            "IMAGE_PROVIDER": "openai_compatible" if gateway.image_model else None,
-            "OPENAI_COMPAT_IMAGE_MODEL": gateway.image_model,
-        },
+        "config": gateway.public_config(),
     }, headers={"Cache-Control": "private, no-store"})
 
 

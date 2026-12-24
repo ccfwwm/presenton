@@ -4,7 +4,7 @@ import re
 import base64
 import os
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlencode
 
 import httpx
@@ -66,14 +66,20 @@ def _headers(grant: str | None = None) -> dict[str, str]:
     return headers
 
 
-async def _request(method: str, path: str, *, grant: str | None = None, **kwargs):
-    async with httpx.AsyncClient(timeout=httpx.Timeout(30.0), follow_redirects=False) as client:
-        response = await client.request(
-            method,
-            f"{origin()}{path}",
-            headers={**_headers(grant), **kwargs.pop("headers", {})},
-            **kwargs,
-        )
+def _client():
+    return httpx.AsyncClient(timeout=httpx.Timeout(30.0), follow_redirects=False)
+
+
+async def _request(method: str, path: str, *, grant: str | None = None, client=None, **kwargs):
+    if client is None:
+        async with _client() as client:
+            return await _request(method, path, grant=grant, client=client, **kwargs)
+    response = await client.request(
+        method,
+        f"{origin()}{path}",
+        headers={**_headers(grant), **kwargs.pop("headers", {})},
+        **kwargs,
+    )
     try:
         payload = response.json()
     except ValueError:
@@ -141,48 +147,139 @@ async def user_preferences(session: AsyncSession, user) -> dict:
 @dataclass(frozen=True)
 class GatewayConfig:
     base_url: str
-    api_key: str
+    api_key: str = field(repr=False)
     model: str
     image_model: str | None
-    image_key: str | None
+    image_key: str | None = field(repr=False)
+    provider: str = "litellm"
+    image_protocol: str | None = None
+
+    def public_config(self) -> dict:
+        config = {
+            "LLM": self.provider,
+            f"{self.provider.upper()}_MODEL": self.model,
+            "DISABLE_IMAGE_GENERATION": not self.image_model,
+            "IMAGE_PROVIDER": None,
+        }
+        if self.provider == "litellm":
+            config["LITELLM_BASE_URL"] = self.base_url
+        if self.image_model:
+            if self.image_protocol == "gemini":
+                config.update(IMAGE_PROVIDER="gemini_flash", GOOGLE_IMAGE_MODEL=self.image_model)
+            else:
+                config.update(IMAGE_PROVIDER="openai_compatible", OPENAI_COMPAT_IMAGE_MODEL=self.image_model)
+        return config
+
+    def environment(self) -> dict[str, str]:
+        config = {k: str(v) for k, v in self.public_config().items() if v is not None}
+        config.update({
+            "SUB2API_USER_GATEWAY": "1",
+            f"{self.provider.upper()}_API_KEY": self.api_key,
+            "DISABLE_IMAGE_GENERATION": "false" if self.image_model else "true",
+        })
+        if self.image_model and self.image_key:
+            if self.image_protocol == "gemini":
+                config["SUB2API_GOOGLE_IMAGE_KEY"] = self.image_key
+            else:
+                config["OPENAI_COMPAT_IMAGE_API_KEY"] = self.image_key
+                config["OPENAI_COMPAT_IMAGE_BASE_URL"] = self.base_url
+                config["SUB2API_IMAGE_PROTOCOL"] = self.image_protocol or "images"
+        return config
 
 
-async def model_catalog(grant: str) -> list[dict]:
-    groups = await _request("GET", "/api/v1/creative-studio/groups", grant=grant)
+def _route(platform: str, name: str) -> tuple[str, str] | None:
+    """Select the wire protocol using the authorized group, never a browser override."""
+    model = name.casefold()
+    if platform in {"openai", "composite", "imagevideo"} and re.fullmatch(r"gpt-image-[\w.-]+", model):
+        return "image", "media" if platform == "imagevideo" else "images"
+    if platform in {"gemini", "antigravity", "composite"} and model.startswith("gemini-"):
+        if "image" in model or "nano-banana" in model:
+            return "image", "gemini"
+    if re.search(r"image|nano-banana|audio|video|whisper|embed|rerank|moderation|tts|sora|transcri|realtime|live-|omni", model):
+        return None
+    if platform in {"anthropic", "antigravity", "composite"} and model.startswith("claude-"):
+        return "text", "anthropic"
+    if platform in {"gemini", "antigravity", "composite"} and model.startswith("gemini-"):
+        return "text", "google"
+    if platform in {"openai", "composite", "grok", "deepseek", "ollama_cloud"} and re.match(
+        r"^(?:gpt-[456]|o[134]|deepseek[-.]|grok[-.]|qwen[-.]|kimi[-.]|glm[-.]|doubao[-.]|gemini[-.]|claude[-.]|llama[-.]|mistral[-.]|minimax[-.])", model
+    ):
+        return "text", "litellm"
+    return None
+
+
+async def model_catalog(grant: str, group_ids: set[str] | None = None) -> list[dict]:
     catalog = []
-    for group in groups or []:
-        gid = str(group["id"])
-        listing = await _request("GET", f"/api/v1/creative-studio/groups/{gid}/models", grant=grant)
-        catalog.extend({"group_id": gid, "group_name": group.get("name", gid), "rate_multiplier": group.get("effective_rate_multiplier", group.get("rate_multiplier")), "image_rate_multiplier": group.get("image_rate_multiplier"), "image_price_1k": group.get("image_price_1k"), "id": item.get("id", ""), "name": item.get("name") or item.get("id", "")} for item in listing or [] if item.get("id"))
+    async with _client() as client:
+        groups = await _request("GET", "/api/v1/creative-studio/groups", grant=grant, client=client)
+        for group in groups or []:
+            gid = str(group["id"])
+            if group_ids is not None and gid not in group_ids:
+                continue
+            platform = group.get("platform", "")
+            if group.get("claude_code_only") and platform == "anthropic":
+                continue
+            listing = await _request("GET", f"/api/v1/creative-studio/groups/{gid}/models", grant=grant, client=client)
+            seen = set()
+            for item in listing or []:
+                model = item.get("id")
+                if not isinstance(model, str) or not model or model in seen:
+                    continue
+                route = _route(platform, model)
+                if not route:
+                    continue
+                seen.add(model)
+                capability, protocol = route
+                catalog.append({
+                    "group_id": gid, "group_name": group.get("name") or gid,
+                    "rate_multiplier": group.get("effective_rate_multiplier", group.get("rate_multiplier")),
+                    "image_rate_multiplier": group.get("image_rate_multiplier"),
+                    "image_price_1k": group.get("image_price_1k"),
+                    "id": model, "name": item.get("name") or model,
+                    "capability": capability, "protocol": protocol,
+                })
     return catalog
 
 
-def _is_image_model(name: str) -> bool:
-    return bool(re.match(r"^gpt-image-[\w.-]+$", name, re.I))
-
-
-def _is_text_model(name: str) -> bool:
-    return bool(re.match(r"^(?:gpt-[456]|o[134]|deepseek[-.]|grok[-.]|qwen[-.]|kimi[-.]|glm[-.]|doubao[-.]|gemini[-.])", name, re.I)) and not re.search(r"image|vision|nano-banana|audio|video|whisper|rerank|moderation|tts|sora", name, re.I)
-
-
 def default_model_preferences(catalog: list[dict]) -> dict:
-    text_models = [item for item in catalog if _is_text_model(item["id"])]
-    image_models = [item for item in catalog if _is_image_model(item["id"])]
+    text_models = [item for item in catalog if item["capability"] == "text"]
+    image_models = [item for item in catalog if item["capability"] == "image"]
     text = next((item for item in text_models if item["id"].casefold() == "gpt-6.3-astra" and item.get("rate_multiplier") == 0.3), None)
     text = text or next(iter(text_models), None)
-    image = next((item for item in image_models if item.get("image_price_1k") == 0.04 and item.get("image_rate_multiplier") in (None, 1)), None)
+    image = next((item for item in image_models if item["protocol"] == "images" and item.get("image_price_1k") == 0.04 and item.get("image_rate_multiplier") in (None, 1)), None)
     image = image or next(iter(image_models), None)
     return {"text_group_id": text["group_id"] if text else "", "text_model": text["id"] if text else "", "image_group_id": image["group_id"] if image else "", "image_model": image["id"] if image else ""}
 
 
+def selected_model(catalog: list[dict], choices: dict, kind: str) -> dict | None:
+    return next((item for item in catalog if item["capability"] == kind
+                 and item["group_id"] == str(choices.get(f"{kind}_group_id"))
+                 and item["id"] == choices.get(f"{kind}_model")), None)
+
+
+async def preference_catalog(grant: str, preferences: dict) -> list[dict]:
+    # For saved pairs, recheck just those groups against the current authorization.
+    groups = None
+    if preferences.get("text_group_id") and preferences.get("image_group_id"):
+        groups = {str(preferences["text_group_id"]), str(preferences["image_group_id"])}
+    return await model_catalog(grant, groups)
+
+
 async def gateway(grant: str, preferences: dict | None = None) -> GatewayConfig:
-    catalog = await model_catalog(grant)
-    choices = {**default_model_preferences(catalog), **(preferences or {})}
-    text_choice = next((item for item in catalog if item["group_id"] == str(choices.get("text_group_id")) and item["id"] == choices.get("text_model") and _is_text_model(item["id"])), None)
-    image_choice = next((item for item in catalog if item["group_id"] == str(choices.get("image_group_id")) and item["id"] == choices.get("image_model") and _is_image_model(item["id"])), None)
+    preferences = preferences or {}
+    catalog = await preference_catalog(grant, preferences)
+    choices = {**default_model_preferences(catalog), **preferences}
+    text_choice = selected_model(catalog, choices, "text")
+    image_choice = selected_model(catalog, choices, "image")
     if not text_choice:
         raise HTTPException(status_code=403, detail="当前分组未授权所选文本模型，请重新选择可用模型")
+    if not image_choice and (choices.get("image_group_id") or choices.get("image_model")):
+        raise HTTPException(status_code=403, detail="当前分组未授权所选生图模型，请重新选择可用模型")
 
+    return await resolve_gateway(grant, text_choice, image_choice)
+
+
+async def resolve_gateway(grant: str, text_choice: dict, image_choice: dict | None) -> GatewayConfig:
     async def key(gid: str) -> str:
         payload = await _request("POST", f"/api/v1/creative-studio/groups/{gid}/key?create=1", grant=grant)
         if not payload or not payload.get("key"):
@@ -193,4 +290,8 @@ async def gateway(grant: str, preferences: dict | None = None) -> GatewayConfig:
     image_key = None
     if image_choice:
         image_key = text_key if image_choice["group_id"] == text_choice["group_id"] else await key(image_choice["group_id"])
-    return GatewayConfig(f"{origin()}/v1", text_key, text_choice["id"], image_choice["id"] if image_choice else None, image_key)
+    return GatewayConfig(
+        f"{origin()}/v1", text_key, text_choice["id"],
+        image_choice["id"] if image_choice else None, image_key,
+        text_choice["protocol"], image_choice["protocol"] if image_choice else None,
+    )

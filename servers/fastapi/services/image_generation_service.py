@@ -11,6 +11,7 @@ from weakref import WeakKeyDictionary
 from urllib.parse import urlparse
 
 import aiohttp
+import httpx
 from fastapi import HTTPException
 from google import genai
 from google.genai import types
@@ -18,6 +19,7 @@ from openai import AsyncOpenAI, BadRequestError
 from models.image_prompt import ImagePrompt
 from models.sql.image_asset import ImageAsset
 from utils.get_env import (
+    current_environment,
     get_gpt_image_2_quality_env,
     get_gpt_image_2_5_quality_env,
     get_pexels_api_key_env,
@@ -445,10 +447,15 @@ class ImageGenerationService:
         target_size: tuple[float, float] | None = None,
     ) -> str:
         """Base method for Google image generation models."""
-        client = (
-            genai.Client(api_key=self.config["GOOGLE_API_KEY"])
-            if self.config is not None else genai.Client()
-        )
+        env = current_environment()
+        if self.config is None and env.get("SUB2API_USER_GATEWAY"):
+            model = env["GOOGLE_IMAGE_MODEL"]
+            client = genai.Client(
+                api_key=env["SUB2API_GOOGLE_IMAGE_KEY"],
+                http_options=types.HttpOptions(base_url=env["SUB2API_ORIGIN"].strip().rstrip("/")),
+            )
+        else:
+            client = genai.Client(api_key=self.config["GOOGLE_API_KEY"]) if self.config is not None else genai.Client()
         aspect_ratio = _gemini_image_aspect_ratio(target_size)
         print(f"Gemini image API aspect ratio: {aspect_ratio or 'auto'}", flush=True)
         config_kwargs = {"response_modalities": ["IMAGE"]}
@@ -1101,6 +1108,38 @@ class ImageGenerationService:
                             provider="ComfyUI", operation="image download", source="image",
                         )
 
+    async def _generate_media_image(self, base_url, api_key, model, prompt, size, output_directory):
+        # The media gateway returns a task, not an OpenAI image response.
+        headers = {"Authorization": f"Bearer {api_key}"}
+        async with asyncio.timeout(600), httpx.AsyncClient(
+            base_url=base_url, headers=headers, timeout=120, follow_redirects=False
+        ) as client:
+            response = await client.post("images/generations", json={
+                "model": model, "prompt": prompt, "n": 1, "size": size,
+            })
+            task = response.raise_for_status().json()
+            task_id = task.get("id")
+            if not isinstance(task_id, str) or not re.fullmatch(r"mt_[\w-]+", task_id):
+                raise HTTPException(502, "生图服务未返回有效任务编号")
+            while task.get("status") != "completed":
+                if task.get("status") in {"failed", "unknown", "cancelled"}:
+                    raise HTTPException(502, "异步生图失败，请检查 Sub2API 用量记录")
+                await asyncio.sleep(4)
+                response = await client.get(f"tasks/{task_id}")
+                task = response.raise_for_status().json()
+            for item in task.get("data") or []:
+                path = item.get("content_url") or ""
+                if (item.get("type") != "image" or not item.get("available")
+                        or not re.fullmatch(rf"/v1/tasks/{re.escape(task_id)}/artifacts/[\w-]+/content", path)):
+                    continue
+                response = await client.get(path.removeprefix("/v1/"))
+                response.raise_for_status()
+                image_path = os.path.join(output_directory, f"{uuid.uuid4()}.png")
+                with open(image_path, "wb") as image_file:
+                    image_file.write(response.content)
+                return image_path
+            raise HTTPException(502, "异步生图已完成，但没有可下载的图片")
+
     async def generate_image_openai_compatible(
         self,
         prompt: str,
@@ -1121,11 +1160,12 @@ class ImageGenerationService:
         parsed = urlparse(base_url)
         origin = f"{parsed.scheme}://{parsed.netloc}"
 
-        client = AsyncOpenAI(base_url=base_url, api_key=api_key)
-
         selected_size = _configured_openai_compat_image_size(
             self._setting("OPENAI_COMPAT_IMAGE_SIZE", get_openai_compat_image_size_env)
         ) or _openai_image_size(model, target_size)
+        if self.config is None and current_environment().get("SUB2API_IMAGE_PROTOCOL") == "media":
+            return await self._generate_media_image(base_url, api_key, model, prompt, selected_size, output_directory)
+        client = AsyncOpenAI(base_url=base_url, api_key=api_key)
         print(f"OpenAI-compatible image API size: {selected_size}", flush=True)
         try:
             response = await client.images.generate(

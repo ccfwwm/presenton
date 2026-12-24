@@ -28,6 +28,7 @@ from llmai.shared import (
 
 from enums.llm_provider import LLMProvider
 from utils.get_env import (
+    current_environment,
     get_azure_openai_api_key_env,
     get_azure_openai_api_version_env,
     get_azure_openai_base_url_env,
@@ -187,6 +188,8 @@ def get_generation_defaults() -> GenerationDefaults:
 def _get_llm_config(*, use_openai_responses_api: bool = False) -> ClientConfig:
     llm_provider = get_llm_provider()
 
+    env = current_environment()
+    gateway_origin = env["SUB2API_ORIGIN"].strip().rstrip("/") if env.get("SUB2API_USER_GATEWAY") else None
     match llm_provider:
         case LLMProvider.OPENAI:
             api_key = get_openai_api_key_env()
@@ -213,7 +216,7 @@ def _get_llm_config(*, use_openai_responses_api: bool = False) -> ClientConfig:
             api_key = get_google_api_key_env()
             if not api_key:
                 raise HTTPException(status_code=400, detail="Google API Key is not set")
-            return GoogleClientConfig(api_key=api_key)
+            return GoogleClientConfig(api_key=api_key, base_url=gateway_origin)
         case LLMProvider.VERTEX:
             api_key = get_vertex_api_key_env()
             project = get_vertex_project_env()
@@ -318,7 +321,7 @@ def _get_llm_config(*, use_openai_responses_api: bool = False) -> ClientConfig:
                     status_code=400,
                     detail="Anthropic API Key is not set",
                 )
-            return AnthropicClientConfig(api_key=api_key)
+            return AnthropicClientConfig(api_key=api_key, base_url=gateway_origin)
         case LLMProvider.OPENROUTER:
             api_key = get_openrouter_api_key_env()
             if not api_key:
