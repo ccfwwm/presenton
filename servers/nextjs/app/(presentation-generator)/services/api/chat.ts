@@ -327,7 +327,8 @@ async function streamChatMessage(
     if (error instanceof ApiResponseError || options?.signal?.aborted || (error instanceof Error && error.name === "AbortError")) throw error;
     throw new ApiResponseError("The connection to the AI editor was interrupted. Refresh to check saved changes before trying again.", { status: 0, code: "stream_interrupted", retryable: false });
   } finally {
-    try { await reader.cancel(); } catch { /* Transport may already be closed. */ }
+    // Do not hold the editor's busy state while the transport tears down.
+    void reader.cancel().catch(() => {});
     reader.releaseLock();
   }
 }

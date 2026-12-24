@@ -8,8 +8,10 @@ import { setLLMConfig } from "@/store/slices/userConfig";
 import { getApiUrl } from "@/utils/api";
 
 type Kind = "text" | "image";
+type Effort = "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 type Model = {
   capability: Kind;
+  reasoning_levels: Effort[];
   protocol: "anthropic" | "google" | "litellm" | "gemini" | "images" | "media";
   group_id: string;
   group_name: string;
@@ -18,7 +20,9 @@ type Model = {
   id: string;
   name: string;
 };
-type Preferences = Record<`${Kind}_group_id` | `${Kind}_model`, string>;
+type Preferences = Record<`${Kind}_group_id` | `${Kind}_model`, string> & {
+  reasoning_effort: "default" | Effort;
+};
 type Catalog = { models: Model[]; preferences: Preferences };
 
 export function useSub2ApiModels(active: boolean) {
@@ -53,6 +57,11 @@ export function useSub2ApiModels(active: boolean) {
 
   const change = (preferences: Preferences) => {
     if (!catalog) return;
+    const text = catalog.models.find((m) => m.capability === "text" &&
+      m.group_id === preferences.text_group_id && m.id === preferences.text_model);
+    if (preferences.reasoning_effort !== "default" && !text?.reasoning_levels.includes(preferences.reasoning_effort)) {
+      preferences.reasoning_effort = "default";
+    }
     setSaved(false);
     setChanged(true);
     setError("");
@@ -71,13 +80,13 @@ export function useSub2ApiModels(active: boolean) {
     if (!valid || saving) return false;
     setSaving(true);
     try {
-      const { text_group_id, text_model } = catalog.preferences;
+      const { text_group_id, text_model, reasoning_effort } = catalog.preferences;
       const response = await fetch(getApiUrl("/api/v1/auth/sub2api/models"), {
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(catalog.models.some((m) => m.capability === "image")
-          ? catalog.preferences : { text_group_id, text_model }),
+          ? catalog.preferences : { text_group_id, text_model, reasoning_effort }),
       });
       if (!response.ok) throw new Error();
       const data = await response.json();
@@ -101,6 +110,7 @@ const menu = "z-[120] max-h-[min(20rem,var(--radix-select-content-available-heig
 
 export function Sub2ApiModels({ state }: { state: ReturnType<typeof useSub2ApiModels> }) {
   const t = useTranslations("settings.account");
+  const advanced = useTranslations("settings.providers.advanced");
   const { catalog, change, saving, error, menuKey, setMenuKey } = state;
   if (!catalog) return <p role="status" className="text-xs text-[#6B7280]">{error || t("loadingModels")}</p>;
   const { models, preferences } = catalog;
@@ -167,6 +177,29 @@ export function Sub2ApiModels({ state }: { state: ReturnType<typeof useSub2ApiMo
                 </SelectContent>
               </Select>
             </div>
+            {isText && selected && (
+              <>
+                <div className="grid min-w-0 gap-1.5">
+                  <span className="text-xs font-medium text-[#3A3A3A] dark:text-zinc-200">{advanced("reasoningEffort")}</span>
+                  <Select open={menuKey === "reasoning_effort"} onOpenChange={(open) => setMenuKey(open ? "reasoning_effort" : null)}
+                    value={preferences.reasoning_effort} disabled={saving || !selected.reasoning_levels.length}
+                    onValueChange={(value: Preferences["reasoning_effort"]) => change({ ...preferences, reasoning_effort: value })}>
+                    <SelectTrigger className={trigger} aria-label={advanced("reasoningEffort")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className={menu}>
+                      <SelectItem value="default">{t("autoEffort")}</SelectItem>
+                      {selected.reasoning_levels.map(level => (
+                        <SelectItem key={level} value={level}>{advanced(`reasoningEffortOptions.${level}`)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <p className="self-end text-xs leading-relaxed text-[#6B7280] dark:text-zinc-400 sm:pb-1">
+                  {!selected.reasoning_levels.length ? t("autoOnly") : t("effortHint")}
+                </p>
+              </>
+            )}
           </div>
         );
       })}

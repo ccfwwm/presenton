@@ -674,6 +674,10 @@
     }
   },
   "chat": {
+    "incomplete": "本轮回复中断，未执行不完整的修改。已保存的改动仍在，原指令已放回输入框，请核对后继续。",
+    "tooLong": "本次内容超出模型上下文。请缩小编辑范围后再发送。",
+    "failed": "本次编辑未完成",
+    "skipSaved": "请先核对当前内容，跳过本轮已保存的第 {pages} 页，复用已有配图，只完成以下要求中剩余的部分。",
     "history": {
       "open": "打开对话记录",
       "savedChats": "历史对话",
@@ -934,6 +938,9 @@
     "session": "你需要重新登录才能使用工作区。",
     "account": {
       "textGroup": "对话分组",
+      "autoEffort": "自动",
+      "autoOnly": "当前对话模型仅支持自动档位。",
+      "effortHint": "档位越高，思考时间和费用可能越多。自动档位沿用生成模式的默认设置。",
       "imageGroup": "生图分组",
       "selectGroup": "选择分组",
       "selectModel": "选择模型",
@@ -1075,7 +1082,7 @@
         "useModelMax": "Use the selected model's maximum output limit",
         "hint": "Leave blank to use the default, enter a manual limit, or select model maximum to use the selected model's advertised limit. The selected limit applies to every generation attempt, including retries.",
         "reasoningMode": "Reasoning mode",
-        "reasoningEffort": "Reasoning effort",
+        "reasoningEffort": "思考档位",
         "modelDefault": "Model default",
         "effortHint": "Higher effort may improve difficult generations, but can increase latency and token usage.",
         "modeHint": "Use the backend model default, force reasoning on, or turn it off for faster responses.",
@@ -1105,14 +1112,14 @@
           "off": "Off"
         },
         "reasoningEffortOptions": {
-          "modelDefault": "Model default",
-          "none": "None",
-          "minimal": "Minimal",
-          "low": "Low",
-          "medium": "Medium",
-          "high": "High",
-          "xhigh": "Extra high",
-          "max": "Maximum"
+          "modelDefault": "模型默认",
+          "none": "关闭",
+          "minimal": "极低",
+          "low": "低",
+          "medium": "中",
+          "high": "高",
+          "xhigh": "极高",
+          "max": "最高"
         }
       },
       "openaiImage": {

@@ -34,6 +34,7 @@ import { notify } from "@/components/ui/sonner";
 import { useDispatch, useSelector } from "react-redux";
 import MarkdownRenderer from "@/components/MarkDownRender";
 import { ImagesApi } from "../../services/api/images";
+import { ApiResponseError } from "../../services/api/api-error-handler";
 import { PresentationGenerationApi } from "../../services/api/presentation-generation";
 import type {
   ChatConversationSummary,
@@ -504,6 +505,7 @@ const Chat = ({
   onBlankSlidePromptConsumed,
 }: ChatProps) => {
   const t = useTranslations("chat");
+  const isChinese = useLocale() === "zh";
   const dispatch = useDispatch<AppDispatch>();
   const llmConfig = useSelector(
     (state: RootState) => state.userConfig.llm_config,
@@ -1137,6 +1139,7 @@ const Chat = ({
   const clearConversationComposer = () => {
     abortControllerRef.current?.abort();
     abortControllerRef.current = null;
+    setIsSending(false);
     setMessages([]);
     setInput("");
     setPastedImages([]);
@@ -1770,6 +1773,12 @@ const Chat = ({
     });
     const streamAbortController = new AbortController();
     abortControllerRef.current = streamAbortController;
+    const savedPages = new Set<number>();
+    const restoreDraft = () => {
+      const pages = [...savedPages].join(", ");
+      const resume = pages ? t("skipSaved", { pages }) : "";
+      setInput((value) => value || (resume ? `${resume}\n${outboundMessage}` : trimmedMessage));
+    };
 
     try {
       await onBeforeSend?.();
@@ -1800,8 +1809,15 @@ const Chat = ({
             );
           },
           onStatus: (status) => {
+            const labels: Record<string, string> = {
+              "Reading deck context": "正在读取演示文稿",
+              "Thinking": "正在思考",
+              "Preparing changes": "正在准备修改",
+              "Finalizing response": "正在整理结果",
+              "Saving chat": "正在保存对话",
+            };
             appendAssistantActivity(assistantMessageId, {
-              label: status,
+              label: isChinese ? labels[status] ?? status : status,
               state: inferStatusState(status),
             });
           },
@@ -1869,6 +1885,8 @@ const Chat = ({
               trace.tool &&
               MUTATING_TOOLS.has(trace.tool)
             ) {
+              const index = readTraceSlideIndex(trace);
+              if (trace.tool === "saveSlide" && index !== null) savedPages.add(index + 1);
               void refreshPresentationIncrementally();
             }
             if (trace.status === "start") {
@@ -1878,11 +1896,25 @@ const Chat = ({
             if (!traceActivity) {
               return;
             }
+            if (isChinese && trace.status !== "error") {
+              const index = readTraceSlideIndex(trace);
+              const page = index === null ? "幻灯片" : `第 ${index + 1} 页`;
+              const done = trace.status === "success";
+              const labels: Record<string, string> = {
+                getSmartPresentationContext: done ? "已读取整体设计" : "正在读取整体设计",
+                getSlideAtIndex: done ? `已读取${page}` : `正在读取${page}`,
+                generateAssets: done ? "配图已生成" : "正在生成配图",
+                saveSlide: done ? `已保存${page}` : `正在保存${page}`,
+              };
+              if (trace.kind === "tool_plan") traceActivity.label = "正在安排下一步";
+              if (trace.tool && labels[trace.tool]) traceActivity.label = labels[trace.tool];
+            }
             appendAssistantActivity(assistantMessageId, traceActivity);
           },
         },
         { signal: streamAbortController.signal }
       );
+      if (abortControllerRef.current !== streamAbortController) return;
 
       setMessages((previous) =>
         previous.map((message) =>
@@ -1944,6 +1976,8 @@ const Chat = ({
       setAttachedDocuments([]);
       setChatLinks([]);
     } catch (error) {
+      if (abortControllerRef.current !== streamAbortController) return;
+      restoreDraft();
       if (isAbortError(error)) {
         const metrics = promptMetricsRef.current;
         trackEvent(MixpanelEvent.AI_Assistant_Prompt_Stopped, {
@@ -1969,8 +2003,11 @@ const Chat = ({
         return;
       }
 
-      const message =
-        error instanceof Error ? error.message : "Failed to send chat message";
+      const code = error instanceof ApiResponseError ? error.code : undefined;
+      const message = code === "provider_response_incomplete" || code === "stream_interrupted"
+        ? t("incomplete")
+        : code === "context_window_exceeded" ? t("tooLong")
+        : error instanceof Error ? error.message : t("failed");
       const metrics = promptMetricsRef.current;
       trackEvent(MixpanelEvent.AI_Assistant_Prompt_Failed, {
         ...baseAnalyticsProps(),
@@ -2005,17 +2042,17 @@ const Chat = ({
           content: message,
         },
       ]);
-      notify.error("Chat error", message);
+      notify.error(t("failed"), message);
     } finally {
-      setHasChatMutationStarted(false);
       if (abortControllerRef.current === streamAbortController) {
         abortControllerRef.current = null;
+        setHasChatMutationStarted(false);
+        setIsSending(false);
+        promptMetricsRef.current = null;
       }
       setActiveAssistantMessageId((current) =>
         current === assistantMessageId ? null : current
       );
-      setIsSending(false);
-      promptMetricsRef.current = null;
     }
   };
 

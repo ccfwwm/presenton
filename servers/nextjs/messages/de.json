@@ -663,6 +663,10 @@
     }
   },
   "chat": {
+    "incomplete": "Die Antwort wurde unterbrochen. Gespeicherte Änderungen bleiben erhalten. Prüfe den wiederhergestellten Entwurf vor dem Fortfahren.",
+    "tooLong": "Die Anfrage überschreitet das Kontextfenster. Wähle weniger Folien aus.",
+    "failed": "Bearbeitung unvollständig",
+    "skipSaved": "Überspringe die gespeicherten Seiten {pages}, verwende vorhandene Bilder und erledige nur die übrigen Änderungen.",
     "history": {
       "open": "Gespeicherte Chats öffnen",
       "savedChats": "Gespeicherte Chats",
@@ -921,6 +925,9 @@
     },
     "account": {
       "textGroup": "Chatgruppe",
+      "autoEffort": "Automatisch",
+      "autoOnly": "Dieses Modell unterstützt nur die automatische Einstellung.",
+      "effortHint": "Mehr Denkaufwand kann Zeit und Kosten erhöhen. Automatisch folgt dem Erstellungsmodus.",
       "imageGroup": "Bildgruppe",
       "selectGroup": "Gruppe wählen",
       "selectModel": "Modell wählen",

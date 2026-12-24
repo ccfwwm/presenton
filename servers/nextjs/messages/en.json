@@ -660,6 +660,10 @@
     }
   },
   "chat": {
+    "incomplete": "The response stopped. Incomplete edits were skipped. Saved changes remain. Review the restored draft before continuing.",
+    "tooLong": "This request exceeds the model context. Try fewer slides at a time.",
+    "failed": "Edit incomplete",
+    "skipSaved": "Review the current deck, skip saved pages {pages}, reuse existing images and complete only the remaining work.",
     "history": {
       "open": "Open saved chats",
       "savedChats": "Saved chats",
@@ -913,6 +917,9 @@
     },
     "account": {
       "textGroup": "Chat group",
+      "autoEffort": "Automatic",
+      "autoOnly": "This model only supports automatic reasoning.",
+      "effortHint": "Higher effort may take longer and cost more. Automatic follows the generation mode.",
       "imageGroup": "Image group",
       "selectGroup": "Select group",
       "selectModel": "Select model",
