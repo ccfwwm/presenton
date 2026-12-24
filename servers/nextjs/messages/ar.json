@@ -396,6 +396,7 @@
     "attachments": {
       "dropHere": "أفلت الملفات لإرفاقها",
       "listAria": "الملفات المرفقة",
+      "previewAria": "معاينة الصورة {name}",
       "removeAria": "إزالة {name}",
       "attachMore": "إرفاق المزيد ({count})",
       "attach": "إرفاق ملفات",

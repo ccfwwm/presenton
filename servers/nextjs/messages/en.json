@@ -397,6 +397,7 @@
     "attachments": {
       "dropHere": "Drop to attach files",
       "listAria": "Attached files",
+      "previewAria": "Preview image {name}",
       "removeAria": "Remove {name}",
       "attachMore": "Attach more ({count})",
       "attach": "Attach files",

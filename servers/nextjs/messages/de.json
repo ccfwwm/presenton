@@ -400,6 +400,7 @@
     "attachments": {
       "dropHere": "Zum Anhängen loslassen",
       "listAria": "Angehängte Dateien",
+      "previewAria": "Bild {name} anzeigen",
       "removeAria": "{name} entfernen",
       "attachMore": "Weitere Dateien anhängen ({count})",
       "attach": "Dateien anhängen",

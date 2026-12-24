@@ -413,6 +413,7 @@
     "attachments": {
       "dropHere": "松开即可添加附件",
       "listAria": "已添加的附件",
+      "previewAria": "预览图片 {name}",
       "removeAria": "移除 {name}",
       "attachMore": "继续添加（{count}）",
       "attach": "上传文件",
