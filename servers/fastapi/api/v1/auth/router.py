@@ -270,10 +270,13 @@ async def save_sub2api_models(
     if not text or (not image and (needs_image or preferences.get("image_model") or preferences.get("image_group_id"))):
         raise HTTPException(status_code=403, detail="所选模型不在当前账号可用目录中")
     effort = preferences.get("reasoning_effort", "default")
-    gateway = await sub2api.resolve_gateway(user.sub2api_grant, text, image, effort)
+    if effort == "default":
+        effort = sub2api.default_effort(text)
+    settings = preferences.get("image_settings", sub2api.image_preferences(image, {}))
+    gateway = await sub2api.resolve_gateway(user.sub2api_grant, text, image, effort, settings)
     value = {"text_group_id": text["group_id"], "text_model": text["id"], "reasoning_effort": effort}
     if image:
-        value.update(image_group_id=image["group_id"], image_model=image["id"])
+        value.update(image_group_id=image["group_id"], image_model=image["id"], image_settings=settings)
     key = _sub2api_preferences_key(user)
     record = await session.scalar(select(KeyValueSqlModel).where(KeyValueSqlModel.key == key))
     if record:

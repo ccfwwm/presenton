@@ -100,7 +100,7 @@ def _closest_ratio_option(
 
 
 def _openai_image_size(model: str, target_size: tuple[float, float] | None) -> str:
-    if model in ("gpt-image-2", "gpt-image-2.5-flare", "gpt-image-2.5-sunburst"):
+    if re.fullmatch(r"gpt-image-2(?:\.[56](?:-flare|-sunburst)?)?(?:-\d{4}-\d{2}-\d{2})?", model):
         sizes = GPT_IMAGE_SIZES
     else:
         return DEFAULT_IMAGE_SIZE
@@ -459,9 +459,10 @@ class ImageGenerationService:
         aspect_ratio = _gemini_image_aspect_ratio(target_size)
         print(f"Gemini image API aspect ratio: {aspect_ratio or 'auto'}", flush=True)
         config_kwargs = {"response_modalities": ["IMAGE"]}
-        if aspect_ratio:
+        resolution = env.get("SUB2API_IMAGE_RESOLUTION") if self.config is None and env.get("SUB2API_USER_GATEWAY") else None
+        if aspect_ratio or resolution:
             config_kwargs["image_config"] = types.ImageConfig(
-                aspect_ratio=aspect_ratio
+                aspect_ratio=aspect_ratio, image_size=resolution
             )
         config = types.GenerateContentConfig(**config_kwargs)
         response = await asyncio.to_thread(
@@ -1108,15 +1109,13 @@ class ImageGenerationService:
                             provider="ComfyUI", operation="image download", source="image",
                         )
 
-    async def _generate_media_image(self, base_url, api_key, model, prompt, size, output_directory):
+    async def _generate_media_image(self, base_url, api_key, request, output_directory):
         # The media gateway returns a task, not an OpenAI image response.
         headers = {"Authorization": f"Bearer {api_key}"}
         async with asyncio.timeout(600), httpx.AsyncClient(
             base_url=base_url, headers=headers, timeout=120, follow_redirects=False
         ) as client:
-            response = await client.post("images/generations", json={
-                "model": model, "prompt": prompt, "n": 1, "size": size,
-            })
+            response = await client.post("images/generations", json=request)
             task = response.raise_for_status().json()
             task_id = task.get("id")
             if not isinstance(task_id, str) or not re.fullmatch(r"mt_[\w-]+", task_id):
@@ -1163,14 +1162,20 @@ class ImageGenerationService:
         selected_size = _configured_openai_compat_image_size(
             self._setting("OPENAI_COMPAT_IMAGE_SIZE", get_openai_compat_image_size_env)
         ) or _openai_image_size(model, target_size)
-        if self.config is None and current_environment().get("SUB2API_IMAGE_PROTOCOL") == "media":
-            return await self._generate_media_image(base_url, api_key, model, prompt, selected_size, output_directory)
+        request = {"model": model, "prompt": prompt, "n": 1, "size": selected_size}
+        env = current_environment()
+        if self.config is None and env.get("SUB2API_USER_GATEWAY"):
+            if quality := env.get("SUB2API_IMAGE_QUALITY"):
+                request["quality"] = quality
+            if env.get("SUB2API_IMAGE_PROTOCOL") == "media":
+                return await self._generate_media_image(base_url, api_key, request, output_directory)
+            complexity = env.get("SUB2API_IMAGE_COMPLEXITY")
+            if complexity and complexity != "auto":
+                request["extra_body"] = {"complexity": complexity}
         client = AsyncOpenAI(base_url=base_url, api_key=api_key)
         print(f"OpenAI-compatible image API size: {selected_size}", flush=True)
         try:
-            response = await client.images.generate(
-                model=model, prompt=prompt, n=1, size=selected_size
-            )
+            response = await client.images.generate(**request)
         except BadRequestError as exc:
             if selected_size == DEFAULT_IMAGE_SIZE or not any(
                 term in str(exc).lower() for term in ("size", "dimension")
@@ -1181,9 +1186,8 @@ class ImageGenerationService:
                 f"retrying with {DEFAULT_IMAGE_SIZE}",
                 flush=True,
             )
-            response = await client.images.generate(
-                model=model, prompt=prompt, n=1, size=DEFAULT_IMAGE_SIZE
-            )
+            request["size"] = DEFAULT_IMAGE_SIZE
+            response = await client.images.generate(**request)
 
         item = response.data[0]
         image_path = os.path.join(output_directory, f"{uuid.uuid4()}.png")

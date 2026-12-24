@@ -18,10 +18,13 @@ def test_model_defaults_choose_requested_rate_when_available():
 
     for item in catalog:
         item["capability"], item["protocol"] = sub2api._route("openai", item["id"])
+        item["reasoning_levels"] = sub2api.reasoning_levels(item["protocol"], item["id"]) if item["capability"] == "text" else []
+        item["image_options"] = sub2api.image_options(item["protocol"], item["id"])
     assert sub2api.default_model_preferences(catalog) == {
         "text_group_id": "1",
         "text_model": "gpt-6.3-astra",
-        "reasoning_effort": "default",
+        "reasoning_effort": "high",
+        "image_settings": {"quality": "high", "complexity": "high"},
         "image_group_id": "3",
         "image_model": "gpt-image-2.6",
     }
@@ -151,12 +154,22 @@ def test_model_effort_is_validated_before_key_issue_and_scoped_to_account(monkey
     assert data["preferences"]["reasoning_effort"] == "xhigh"
     assert asyncio.run(sub2api.gateway("grant", record.value)).reasoning_effort == "xhigh"
     record.value = {**prefs, "reasoning_effort": "obsolete"}
+    assert asyncio.run(sub2api.gateway("grant", record.value)).reasoning_effort == "high"
+    assert json.loads(save().body)["preferences"]["reasoning_effort"] == "high"
+    assert json.loads(save(reasoning_effort="default").body)["preferences"]["reasoning_effort"] == "high"
+    assert json.loads(save(reasoning_effort="auto").body)["preferences"]["reasoning_effort"] == "auto"
     assert asyncio.run(sub2api.gateway("grant", record.value)).reasoning_effort == "default"
-    assert json.loads(save().body)["preferences"]["reasoning_effort"] == "default"
+    assert json.loads(save(text_model="gpt-4o").body)["preferences"]["reasoning_effort"] == "default"
 
 
 @pytest.mark.parametrize("provider,model,effort,expected", [
     ("litellm", "gpt-6.3-astra", "default", {}),
+    ("anthropic", "claude-opus-5-6", "high", {"thinking": {"type": "adaptive"}, "output_config": {"effort": "high"}}),
+    ("anthropic", "claude-sonnet-4-6-thinking", "high", {"thinking": {"type": "adaptive"}, "output_config": {"effort": "high"}}),
+    ("litellm", "gpt-6", "high", {"reasoning_effort": "high"}),
+    ("litellm", "gpt-6.3-astra", "high", {"reasoning_effort": "high"}),
+    ("litellm", "deepseek-v4.1-flash", "high", {"thinking": {"type": "enabled"}, "reasoning_effort": "high"}),
+    ("google", "gemini-3.8-flash", "high", {"thinking_level": "HIGH"}),
     ("litellm", "gpt-6.3-astra", "max", {"reasoning_effort": "max"}),
     ("litellm", "gpt-5.4", "none", {"reasoning_effort": "none"}),
     ("litellm", "deepseek-flash", "none", {"thinking": {"type": "disabled"}}),
@@ -267,7 +280,7 @@ def test_media_task_download_is_bound_to_gateway_and_task(monkeypatch, tmp_path,
     from utils.get_env import use_environment_snapshot
 
     origin = "https://gateway.example.test"
-    gateway = sub2api.GatewayConfig(origin + "/v1", "test-text", "gpt-6.3-astra", "gpt-image-2", "test-image", "litellm", "media")
+    gateway = sub2api.GatewayConfig(origin + "/v1", "test-text", "gpt-6.3-astra", "gpt-image-2", "test-image", "litellm", "media", image_settings={"quality": "high"})
     paths = []
 
     async def handle(self, request):
@@ -275,6 +288,7 @@ def test_media_task_download_is_bound_to_gateway_and_task(monkeypatch, tmp_path,
         assert request.headers.get("authorization") == "Bearer test-image"
         paths.append(request.url.path)
         if request.method == "POST":
+            assert json.loads(request.content)["quality"] == "high"
             return httpx.Response(202, json={"id": "mt_test", "status": "queued"})
         if request.url.path.endswith("/content"):
             return httpx.Response(200, content=b"generated")
@@ -304,11 +318,12 @@ def test_google_image_does_not_use_text_key_or_public_google_endpoint(monkeypatc
     from utils.get_env import use_environment_snapshot
 
     origin = "https://gateway.example.test"
-    gateway = sub2api.GatewayConfig(origin + "/v1", "test-text", "gemini-3.8-flash", "gemini-3-pro-image", "test-image", "google", "gemini")
+    gateway = sub2api.GatewayConfig(origin + "/v1", "test-text", "gemini-3.8-flash", "gemini-3-pro-image", "test-image", "google", "gemini", image_settings={"resolution": "2K"})
     calls = []
 
     def handle(self, request):
-        calls.append((request.url.host, request.url.path, request.headers.get("x-goog-api-key")))
+        content = json.loads(request.content)
+        calls.append((request.url.host, request.url.path, request.headers.get("x-goog-api-key"), content["generationConfig"]["imageConfig"]))
         return httpx.Response(403, json={"error": {"message": "test denial", "code": 403}})
 
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
@@ -316,4 +331,59 @@ def test_google_image_does_not_use_text_key_or_public_google_endpoint(monkeypatc
         service = ImageGenerationService(str(tmp_path))
         with pytest.raises(Exception):
             asyncio.run(service.image_gen_func("test", str(tmp_path)))
-    assert calls == [("gateway.example.test", "/v1beta/models/gemini-3-pro-image:generateContent", "test-image")]
+    assert calls == [("gateway.example.test", "/v1beta/models/gemini-3-pro-image:generateContent", "test-image", {"imageSize": "2K"})]
+
+
+@pytest.mark.parametrize("model,settings,expected", [
+    ("gpt-image-2.5-flare", {"quality": "xhigh"}, {"quality": "xhigh"}),
+    ("gpt-image-2.6-sunburst", {"quality": "max", "complexity": "low"}, {"quality": "max", "complexity": "low"}),
+    ("gpt-image-2.6-flare", {"quality": "high", "complexity": "auto"}, {"quality": "high"}),
+])
+def test_sync_image_settings_reach_gateway_on_size_retry(monkeypatch, tmp_path, model, settings, expected):
+    import httpx
+    from services.image_generation_service import ImageGenerationService
+    from utils.get_env import use_environment_snapshot
+
+    gateway = sub2api.GatewayConfig("https://gateway.example.test/v1", "text", "gpt-6", model, "image",
+                                   image_protocol="images", image_settings=settings)
+    bodies = []
+
+    async def intercept(self, request):
+        assert request.headers["authorization"] == "Bearer image"
+        bodies.append(json.loads(request.content))
+        if len(bodies) == 1:
+            return httpx.Response(400, json={"error": {"message": "unsupported size"}})
+        return httpx.Response(200, json={"data": [{"b64_json": "YWJj"}]})
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", intercept)
+    with use_environment_snapshot(gateway.environment()):
+        service = ImageGenerationService(str(tmp_path))
+        asyncio.run(service.image_gen_func("test", str(tmp_path), target_size=(800, 450)))
+    assert [b["size"] for b in bodies] == ["1536x1024", "1024x1024"]
+    for body in bodies:
+        assert {key: body[key] for key in ("quality", "complexity") if key in body} == expected
+
+
+def test_image_settings_scoped_to_authorized_protocol(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    api = AsyncMock()
+    monkeypatch.setattr(sub2api, "_request", api)
+    text = {"group_id": "1", "id": "claude-opus-5-6", "capability": "text", "reasoning_levels": ["high", "medium"]}
+    for protocol, model, supported, invalid in [
+        ("images", "gpt-image-2.6-flare", {"quality": "high", "complexity": "high"}, {"quality": "4K"}),
+        ("media", "gpt-image-2.5", {"quality": "high"}, {"quality": "max"}),
+        ("gemini", "gemini-nano-banana-2.1", {"resolution": "1K"}, {"quality": "high"}),
+        ("gemini", "gemini-3.1-flash-image-preview", {"resolution": "1K"}, {"resolution": "8K"}),
+        ("gemini", "gemini-2.5-flash-image", {}, {"resolution": "4K"}),
+    ]:
+        image = {"group_id": "2", "id": model, "protocol": protocol, "capability": "image",
+                 "image_options": sub2api.image_options(protocol, model)}
+        for old, new in [("default", "high"), ("medium", "medium"), ("auto", "auto")]:
+            prefs = sub2api.effective_preferences([text, image], {"reasoning_effort": old, "image_settings": invalid})
+            assert prefs["reasoning_effort"] == new
+            assert prefs["image_settings"] == supported
+        with pytest.raises(HTTPException) as exc:
+            asyncio.run(sub2api.resolve_gateway("grant", text, image, "high", invalid))
+        assert exc.value.status_code == 400
+    api.assert_not_awaited()

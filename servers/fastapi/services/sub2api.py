@@ -156,6 +156,7 @@ class GatewayConfig:
     provider: str = "litellm"
     image_protocol: str | None = None
     reasoning_effort: str = "default"
+    image_settings: dict[str, str] = field(default_factory=dict)
 
     def public_config(self) -> dict:
         config = {
@@ -168,6 +169,8 @@ class GatewayConfig:
         if self.provider == "litellm":
             config["LITELLM_BASE_URL"] = self.base_url
         if self.image_model:
+            for option, value in self.image_settings.items():
+                config[f"SUB2API_IMAGE_{option.upper()}"] = value
             if self.image_protocol == "gemini":
                 config.update(IMAGE_PROVIDER="gemini_flash", GOOGLE_IMAGE_MODEL=self.image_model)
             else:
@@ -226,11 +229,17 @@ def reasoning_levels(protocol: str, model: str) -> list[str]:
         return ["low", "medium", "high", "xhigh", "max"]
     if protocol == "google" and name in {"gemini-4-carbon", "gemini-4-argon"}:
         return ["low", "medium", "high"] if name.endswith("carbon") else ["low", "high"]
+    if protocol == "anthropic" and name in {"claude-opus-4-6-thinking", "claude-sonnet-4-6-thinking"}:
+        name = name.removesuffix("-thinking")
     provider = protocol
     if protocol == "litellm":
         # Sub2API supports newer Astra/Sol models than the bundled catalog.
         if re.fullmatch(r"gpt-6\.(?:3-astra|2-(?:astra|sol))(?:-\d{4}-\d{2}-\d{2})?", name):
             return ["low", "medium", "high", "xhigh", "max"]
+        if name == "gpt-6":
+            return ["low", "medium", "high"]
+        if name == "deepseek-v4.1-flash":
+            name = "deepseek-v4-flash"
         provider = "deepseek" if name.startswith("deepseek-") else "openai"
     caps = get_model_capabilities(name, provider=provider)
     if not caps.reasoning.supported:
@@ -244,6 +253,38 @@ def reasoning_levels(protocol: str, model: str) -> list[str]:
     if "none" not in levels and any(option.get("type") == "toggle" for option in caps.raw.get("reasoning_options", [])):
         levels.insert(0, "none")
     return levels
+
+
+def image_options(protocol: str, model: str) -> dict[str, list[str]]:
+    """First entry is the default. Never send GPT quality names to Gemini."""
+    name = model.casefold()
+    if protocol == "gemini" and re.fullmatch(
+        r"gemini-(?:3\.1-flash-image|3-pro-image|nano-banana-2\.1)(?:-preview)?", name
+    ):
+        return {"resolution": ["1K", "2K", "4K"]}
+    if not re.fullmatch(r"gpt-image-(?:1(?:\.5|-mini)?|2(?:\.[56])?)(?:-flare|-sunburst)?(?:-\d{4}-\d{2}-\d{2}|-4k)?", name):
+        return {}
+    if protocol == "media":
+        # Common subset of async gateway profiles, including the stricter 2.5 adapter.
+        return {"quality": ["high", "medium"]}
+    if protocol != "images":
+        return {}
+    options = {"quality": ["high", "auto", "low", "medium"]}
+    if re.match(r"gpt-image-2\.[56]-(?:flare|sunburst)", name):
+        options["quality"].extend(["xhigh", "max"])
+    if name.startswith("gpt-image-2.6"):
+        options["complexity"] = ["high", "medium", "low", "auto"]
+    return options
+
+
+def default_effort(text: dict | None) -> str:
+    return "high" if text and "high" in text["reasoning_levels"] else "default"
+
+
+def image_preferences(image: dict | None, settings: dict) -> dict[str, str]:
+    options = image.get("image_options", {}) if image else {}
+    return {key: settings[key] if settings.get(key) in values else values[0]
+            for key, values in options.items()}
 
 
 async def model_catalog(grant: str, group_ids: set[str] | None = None) -> list[dict]:
@@ -282,6 +323,7 @@ async def model_catalog(grant: str, group_ids: set[str] | None = None) -> list[d
                 "image_price_1k": group.get("image_price_1k"),
                 "id": model, "name": item.get("name") or model,
                 "capability": capability, "protocol": protocol,
+                "image_options": image_options(protocol, model) if capability == "image" else {},
                 "reasoning_levels": reasoning_levels(protocol, model) if capability == "text" else [],
             })
     return catalog
@@ -297,7 +339,8 @@ def default_model_preferences(catalog: list[dict]) -> dict:
     return {
         "text_group_id": text["group_id"] if text else "", "text_model": text["id"] if text else "",
         "image_group_id": image["group_id"] if image else "", "image_model": image["id"] if image else "",
-        "reasoning_effort": "default",
+        "reasoning_effort": default_effort(text),
+        "image_settings": image_preferences(image, {}),
     }
 
 
@@ -310,8 +353,12 @@ def selected_model(catalog: list[dict], choices: dict, kind: str) -> dict | None
 def effective_preferences(catalog: list[dict], preferences: dict) -> dict:
     choices = {**default_model_preferences(catalog), **preferences}
     text = selected_model(catalog, choices, "text")
-    if not text or choices["reasoning_effort"] not in text["reasoning_levels"]:
-        choices["reasoning_effort"] = "default"
+    effort = preferences.get("reasoning_effort")
+    # Legacy "default" was stored even when the user never touched the control.
+    if not text or (effort != "auto" and effort not in text["reasoning_levels"]):
+        choices["reasoning_effort"] = default_effort(text)
+    image = selected_model(catalog, choices, "image")
+    choices["image_settings"] = image_preferences(image, preferences.get("image_settings", {}))
     return choices
 
 
@@ -334,12 +381,21 @@ async def gateway(grant: str, preferences: dict | None = None) -> GatewayConfig:
     if not image_choice and (choices.get("image_group_id") or choices.get("image_model")):
         raise HTTPException(status_code=403, detail="当前分组未授权所选生图模型，请重新选择可用模型")
 
-    return await resolve_gateway(grant, text_choice, image_choice, choices["reasoning_effort"])
+    return await resolve_gateway(grant, text_choice, image_choice, choices["reasoning_effort"], choices["image_settings"])
 
 
-async def resolve_gateway(grant: str, text_choice: dict, image_choice: dict | None, effort: str) -> GatewayConfig:
-    if effort != "default" and effort not in text_choice["reasoning_levels"]:
+async def resolve_gateway(
+    grant: str, text_choice: dict, image_choice: dict | None, effort: str, image_settings: dict,
+) -> GatewayConfig:
+    if effort == "default":
+        effort = default_effort(text_choice)
+    elif effort == "auto":
+        effort = "default"
+    elif effort not in text_choice["reasoning_levels"]:
         raise HTTPException(status_code=400, detail="当前对话模型不支持所选思考档位")
+
+    if not isinstance(image_settings, dict) or image_settings != image_preferences(image_choice, image_settings):
+        raise HTTPException(status_code=400, detail="当前生图模型不支持所选画质、构图强度或分辨率")
 
     async def key(gid: str) -> str:
         payload = await _request("POST", f"/api/v1/creative-studio/groups/{gid}/key?create=1", grant=grant)
@@ -355,5 +411,5 @@ async def resolve_gateway(grant: str, text_choice: dict, image_choice: dict | No
         f"{origin()}/v1", text_key, text_choice["id"],
         image_choice["id"] if image_choice else None, image_key,
         text_choice["protocol"], image_choice["protocol"] if image_choice else None,
-        reasoning_effort=effort,
+        reasoning_effort=effort, image_settings=image_settings,
     )
