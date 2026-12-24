@@ -15,6 +15,7 @@ import "../../utils/prism-languages";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OverlayLoader } from "@/components/ui/overlay-loader";
 import PresentationMode from "./PresentationMode";
+import PanelResizeHandle from "./PanelResizeHandle";
 import SidePanel from "./SidePanel";
 import SlideContent from "./SlideContent";
 import { Button } from "@/components/ui/button";
@@ -833,7 +834,8 @@ const PresentationPage: React.FC<PresentationPageProps> = ({
           generationMode={isSmartPresentation ? "smart" : "standard"}
         />
         <div className="flex flex-1 min-h-0 gap-3 overflow-hidden xl:gap-5 2xl:gap-6">
-          <div className="sticky top-0 hidden h-full w-[165px] shrink-0 self-start md:block">
+          <div className="sticky top-0 hidden h-full w-[var(--panel-width,165px)] max-w-[25vw] shrink-0 self-start md:block">
+            <PanelResizeHandle side="left" />
             <SidePanel
               selectedSlide={selectedSlide}
               onSlideClick={handleEditorSlideNavigation}
@@ -955,13 +957,14 @@ const PresentationPage: React.FC<PresentationPageProps> = ({
             aria-label={isMobileAssistantOpen ? tChat("assistant") : undefined}
             aria-modal={isMobileAssistantOpen ? true : undefined}
             className={cn(
-              "h-screen w-[calc(100vw-16px)] max-w-[375px] shrink-0 flex-col bg-white shadow-[-12px_0_32px_rgba(16,24,40,0.18)] transition-[width] duration-200 xl:relative xl:z-auto xl:h-full xl:max-w-none xl:self-start xl:border-l xl:border-[#EDEEEF] xl:shadow-none",
-              isRightPanelOpen ? "xl:w-[383px]" : "xl:w-[78px]",
+              "h-screen w-[calc(100vw-16px)] max-w-[375px] shrink-0 flex-col bg-white shadow-[-12px_0_32px_rgba(16,24,40,0.18)] xl:relative xl:z-auto xl:h-full xl:max-w-none xl:self-start xl:border-l xl:border-[#EDEEEF] xl:shadow-none",
+              isRightPanelOpen ? "xl:w-[var(--panel-width,383px)] xl:!max-w-[40vw]" : "xl:w-[78px]",
               isMobileAssistantOpen
                 ? "fixed inset-y-0 right-0 z-[70] flex"
                 : "hidden xl:flex"
             )}
           >
+            {isRightPanelOpen && <PanelResizeHandle side="right" />}
             {isRightPanelOpen ? (
               <button
                 type="button"

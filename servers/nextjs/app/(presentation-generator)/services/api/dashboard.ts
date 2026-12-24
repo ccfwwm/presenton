@@ -36,7 +36,7 @@ export class DashboardApi {
 
   static async getPresentations(
     version?: PresentationVersion,
-    options?: { includeSlides?: boolean }
+    options?: { includeSlides?: boolean; recent?: number }
   ): Promise<PresentationResponse[]> {
     try {
       const params = new URLSearchParams();
@@ -46,6 +46,7 @@ export class DashboardApi {
       if (options?.includeSlides === false) {
         params.set("include_slides", "false");
       }
+      if (options?.recent) params.set("recent", String(options.recent));
       const query = params.toString();
       const response = await apiFetch(
         getApiUrl(`/api/v1/ppt/presentation/all${query ? `?${query}` : ""}`),

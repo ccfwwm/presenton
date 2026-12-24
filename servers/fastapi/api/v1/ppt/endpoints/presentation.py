@@ -1515,6 +1515,7 @@ async def get_all_presentations(
             )
         ),
     ] = True,
+    recent: Annotated[Optional[int], Query(ge=1, description="Most recently updated presentations")] = None,
     sql_session: AsyncSession = Depends(get_async_session),
 ):
     if include_slides:
@@ -1527,7 +1528,10 @@ async def get_all_presentations(
 
     if version is not None:
         query = query.where(PresentationModel.version == version)
-    query = query.order_by(PresentationModel.created_at.desc())
+    if recent is not None:
+        query = query.order_by(PresentationModel.updated_at.desc(), PresentationModel.id.desc()).limit(recent)
+    else:
+        query = query.order_by(PresentationModel.created_at.desc())
 
     results = await sql_session.execute(query)
     if not include_slides:

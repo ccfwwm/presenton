@@ -6,7 +6,7 @@ import {
   Redo2,
   Undo2,
   RotateCcw,
-  ArrowRightFromLine,
+  ChevronDown,
   ArrowUpRight,
   Pencil,
   Check,
@@ -604,7 +604,7 @@ const PresentationHeader = ({
 
   return (
     <>
-      <div className="py-[18px] px-4 sticky top-0 bg-white z-50 shadow-sm font-syne flex justify-between items-center gap-4">
+      <div className="sticky top-0 z-50 flex items-center justify-between gap-2 bg-white px-2 py-3 font-syne shadow-sm sm:gap-4 sm:px-4 sm:py-4">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <img
             onClick={() => {
@@ -673,7 +673,7 @@ const PresentationHeader = ({
               </button>
             </ToolTip>
           )}
-          <div className="flex items-center gap-2 bg-[#F6F6F9] px-3.5 h-[38px] border border-[#EDECEC] rounded-[80px]">
+          <div className="flex items-center gap-1 bg-[#F6F6F9] px-1 sm:gap-2 sm:px-3.5 [&_button]:grid [&_button]:size-5 [&_button]:place-items-center [&_[role=none]]:hidden sm:[&_[role=none]]:block h-[38px] border border-[#EDECEC] rounded-[80px]">
             <ToolTip content={
               canRegenerate
                 ? t("header.regenerateTooltip")
@@ -772,21 +772,16 @@ const PresentationHeader = ({
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
               <button
-                className="editor-accent flex items-center gap-[7px] rounded-[53px] border border-white/50 px-[18px] py-[11px] text-sm font-semibold text-[#101323] shadow-[0_8px_24px_rgba(122,90,248,0.16)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(122,90,248,0.22)] disabled:cursor-not-allowed disabled:opacity-60"
-                style={{
-                  background:
-                    "linear-gradient(270deg, #D5CAFC 2.4%, #E3D2EB 27.88%, #F4DCD3 69.23%, #FDE4C2 100%)",
-                }}
+                type="button"
+                style={{ background: "linear-gradient(110deg, #7045EC, #4C33C5)" }}
+                className="editor-accent inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#5C3BD8] px-4 text-base font-semibold text-white shadow-[0_4px_14px_rgba(91,57,215,0.28)] transition hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:h-12 sm:min-w-32 sm:px-5"
                 disabled={isExporting || isStreaming === true}
                 aria-label={t("header.export")}
                 aria-busy={isExporting}
               >
-                {isExporting ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  t("header.export")
-                )}{" "}
-                <ArrowRightFromLine aria-hidden="true" className="w-3.5 h-3.5 rtl:rotate-180" />
+                {isExporting ? <Loader2 className="size-5 animate-spin" /> : <FileDown aria-hidden className="size-5" />}
+                {t("header.export")}
+                <ChevronDown aria-hidden className="hidden size-4 sm:block" />
               </button>
             </PopoverTrigger>
             <PopoverContent

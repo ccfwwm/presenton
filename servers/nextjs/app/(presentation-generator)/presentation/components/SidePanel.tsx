@@ -239,7 +239,7 @@ const SidePanel = ({
 
   return (
     <aside
-      className="relative h-full w-[165px] bg-white px-4 py-5"
+      className="relative h-full w-full bg-white px-4 py-5"
       aria-label={t("ariaLabel")}
     >
       <div
@@ -308,7 +308,7 @@ const SidePanel = ({
             </div>
           </DndContext>
           {!isSmartPresentation && (
-            <div className="absolute -bottom-5 -left-4 flex w-[150px] justify-center bg-[linear-gradient(to_top,#FEFEFF_76%,rgba(254,254,255,0)_100%)] py-5 dark:bg-[linear-gradient(to_top,#0D111B_76%,rgba(13,17,27,0)_100%)]">
+            <div className="absolute -bottom-5 inset-x-0 flex justify-center bg-[linear-gradient(to_top,#FEFEFF_76%,rgba(254,254,255,0)_100%)] py-5 dark:bg-[linear-gradient(to_top,#0D111B_76%,rgba(13,17,27,0)_100%)]">
               <button
                 type="button"
                 onClick={handleAddSlideClick}
