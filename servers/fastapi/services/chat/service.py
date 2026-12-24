@@ -33,12 +33,13 @@ from services.chat.context_budget import (
     validate_completion,
 )
 from services.chat.presentation_context_store import PresentationContextStore
-from services.chat.prompts import build_system_prompt
+from services.chat.prompts import build_system_prompt, memory_blocks
 from services.chat.llm_tools import build_chat_llm_tools
 from services.chat.tools import ChatToolMode, ChatTools
 from services.documents_loader import DocumentsLoader
 from services.mem0_presentation_memory_service import MEM0_PRESENTATION_MEMORY_SERVICE
 from services.temp_file_service import TEMP_FILE_SERVICE
+from utils.get_env import current_environment
 from utils.llm_client_error_handler import handle_llm_client_exceptions
 from services.configured_llm import resolve_configured_llm
 from utils.llm_utils import (
@@ -218,7 +219,7 @@ class PresentationChatService:
                     if resolved_tool_focus:
                         complete_trace.update(resolved_tool_focus)
                     yield "trace", complete_trace
-                    tool_response_content = json.dumps(tool_result, ensure_ascii=False)
+                    tool_response_content = json.dumps(tool_result, ensure_ascii=False, separators=(",", ":"))
                     messages.append(
                         ToolResponseMessage(
                             id=tool_call.id,
@@ -327,6 +328,13 @@ class PresentationChatService:
                 source_content=None,
                 instructions=None,
             )
+        if current_environment().get("SUB2API_USER_GATEWAY"):
+            # Retrieved snippets vary per query. Keep them out of the reusable
+            # instructions and history, and never persist them as user input.
+            memory = memory_blocks(presentation_memory, chat_memory)
+            if memory:
+                attachment_context = f"{memory}\n{attachment_context}".strip()
+            presentation_memory = chat_memory = ""
         model_user_message = self._compose_user_message_for_model(
             user_message,
             attachment_context,
@@ -403,7 +411,7 @@ class PresentationChatService:
             for tool_call in response.tool_calls:
                 tool_result = await self._tools.execute_tool_call(tool_call)
                 last_tool_results.append(tool_result)
-                tool_response_content = json.dumps(tool_result, ensure_ascii=False)
+                tool_response_content = json.dumps(tool_result, ensure_ascii=False, separators=(",", ":"))
                 messages.append(
                     ToolResponseMessage(
                         id=tool_call.id,
@@ -459,8 +467,14 @@ class PresentationChatService:
                 extra = dict(kwargs.get("extra_body") or {})
                 if model.startswith("gpt-"):
                     extra["prompt_cache_key"] = f"ppt-{self._presentation_id}"
-                if tools and env.get("LLM") == "anthropic" and self._presentation_type == "smart":
-                    extra["tool_choice"] = {"type": "auto", "disable_parallel_tool_use": True}
+                if env.get("LLM") == "anthropic":
+                    # Keep the rolling breakpoint on the latest turn as well.
+                    first = prepared["messages"][0]
+                    if isinstance(first, SystemMessage) and first.content:
+                        extra["system"] = [{"type": "text", "text": first.content,
+                                            "cache_control": {"type": "ephemeral"}}]
+                    if tools and self._presentation_type == "smart":
+                        extra["tool_choice"] = {"type": "auto", "disable_parallel_tool_use": True}
                 if extra:
                     kwargs["extra_body"] = extra
             emitted = False

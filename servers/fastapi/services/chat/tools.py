@@ -523,6 +523,15 @@ class ChatTools:
 
             if tool_call.name == "generateAssets":
                 self._remember_generated_assets(result)
+                # The assistant already has its own prompts in the tool call.
+                for asset in result["assets"]:
+                    asset.pop("prompt", None)
+            elif tool_call.name == "getSlideAtIndex":
+                slide = result.get("slide")
+                if slide and "html" in slide:
+                    # Preserve exact HTML and notes without replaying the text twice.
+                    slide.pop("content_preview", None)
+                    slide.pop("html_text_preview", None)
 
             response = {"ok": True, "tool": tool_call.name, "result": result}
             if tool_call.name in REPEATABLE_READ_TOOLS:

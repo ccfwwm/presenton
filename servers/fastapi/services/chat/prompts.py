@@ -231,11 +231,7 @@ The deck cannot exceed {MAX_NUMBER_OF_SLIDES} slides.
 """
 
 
-def build_system_prompt(
-    presentation_memory_context: str,
-    chat_memory_context: str,
-    presentation_type: str = "standard",
-) -> str:
+def memory_blocks(presentation_memory_context: str, chat_memory_context: str) -> str:
     presentation_block = _trim_block(
         "Deck memory (background only; may be partial or stale):",
         presentation_memory_context,
@@ -244,14 +240,17 @@ def build_system_prompt(
         "Chat memory (earlier messages in this conversation):",
         chat_memory_context,
     )
+    return presentation_block + chat_block
+
+
+def build_system_prompt(
+    presentation_memory_context: str,
+    chat_memory_context: str,
+    presentation_type: str = "standard",
+) -> str:
     base_prompt = (
         SMART_CHAT_AI_ASSISTANT_SYSTEM_PROMPT
         if presentation_type == "smart"
         else CHAT_AI_ASSISTANT_SYSTEM_PROMPT
     )
-    return (
-        base_prompt.strip()
-        + "\n"
-        + presentation_block
-        + chat_block
-    )
+    return base_prompt.strip() + "\n" + memory_blocks(presentation_memory_context, chat_memory_context)

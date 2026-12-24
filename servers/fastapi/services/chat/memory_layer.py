@@ -1027,14 +1027,12 @@ class PresentationChatMemoryLayer:
         slide_rows: list[dict[str, Any]] = []
         for slide in slides:
             html = slide.html_content or ""
-            row: dict[str, Any] = {
-                "slide_id": str(slide.id),
-                "index": slide.index,
-                "slide_number": slide.index + 1,
-                "title": self._smart_slide_title(html, slide.index),
-                "html_length": len(html),
-                "html_text_preview": self._html_to_text(html)[:1200],
-            }
+            title = self._smart_slide_title(html, slide.index)
+            row: dict[str, Any] = {"index": slide.index, "title": title}
+            if not include_slide_html:
+                preview = self._html_to_text(html).removeprefix(title).strip()
+                if preview:
+                    row["html_text_preview"] = self._build_snippet(preview, query_lower="")
             if include_slide_html:
                 row["html"] = (
                     html[:max_html_chars_per_slide]

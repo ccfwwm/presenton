@@ -387,3 +387,47 @@ def test_image_settings_scoped_to_authorized_protocol(monkeypatch):
             asyncio.run(sub2api.resolve_gateway("grant", text, image, "high", invalid))
         assert exc.value.status_code == 400
     api.assert_not_awaited()
+
+
+def test_smart_edit_keeps_claude_prefix_and_effort_across_requests(monkeypatch):
+    import httpx
+    import uuid
+    from llmai.shared import SystemMessage, UserMessage
+    from services.chat.context_budget import ChatContextBudget
+    from services.chat.service import PresentationChatService
+    from services.configured_llm import resolve_configured_llm
+    from utils.get_env import use_environment_snapshot
+
+    app = PresentationChatService(None, uuid.uuid4(), None, presentation_type="smart")
+    model = "claude-opus-5-6"
+    origin = "https://gateway.example.test"
+    config = sub2api.GatewayConfig(origin + "/v1", "text", model, None, None, "anthropic", reasoning_effort="high")
+    bodies = []
+
+    def capture(self, request):
+        bodies.append(json.loads(request.content))
+        return httpx.Response(403, json={"error": {"message": "test denial", "code": 403}})
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", capture)
+
+    async def run():
+        with use_environment_snapshot({"SUB2API_ORIGIN": origin, **config.environment()}):
+            client = resolve_configured_llm().client
+        for question in ["inspect", "edit"]:
+            messages = [SystemMessage(content="stable"), UserMessage(content=question)]
+            with pytest.raises(Exception):
+                async for _ in app._generate_budgeted(
+                    client=client, model=model, messages=messages, budget=ChatContextBudget(200000, 8192),
+                    tools=app._tools.get_tool_definitions(), stream=True,
+                ):
+                    pass
+
+    asyncio.run(run())
+    assert len(bodies) == 2
+    assert bodies[0]["tools"] == bodies[1]["tools"]
+    assert bodies[0]["messages"] != bodies[1]["messages"]
+    for body in bodies:
+        assert body["system"] == [{"type": "text", "text": "stable", "cache_control": {"type": "ephemeral"}}]
+        assert body["cache_control"] == {"type": "ephemeral"}
+        assert body["output_config"]["effort"] == "high"
+        assert body["thinking"] == {"type": "adaptive"}
