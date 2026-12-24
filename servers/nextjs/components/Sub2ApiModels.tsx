@@ -29,8 +29,10 @@ export function useSub2ApiModels(active: boolean) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [changed, setChanged] = useState(false);
+  const [menuKey, setMenuKey] = useState<keyof Preferences | null>(null);
 
   useEffect(() => {
+    setMenuKey(null);
     if (!active) return;
     const controller = new AbortController();
     setCatalog(null);
@@ -91,7 +93,7 @@ export function useSub2ApiModels(active: boolean) {
       setSaving(false);
     }
   };
-  return { catalog, change, saving, saved, error, changed, valid, save };
+  return { catalog, change, saving, saved, error, changed, valid, save, menuKey, setMenuKey };
 }
 
 const trigger = "h-10 min-w-0 rounded-xl border-[#DBDBE1] bg-white px-3 text-start text-sm text-[#2C2B37] dark:text-zinc-100 shadow-none focus:ring-violet-500 [&>span]:truncate [&>svg]:shrink-0";
@@ -99,7 +101,7 @@ const menu = "z-[120] max-h-[min(20rem,var(--radix-select-content-available-heig
 
 export function Sub2ApiModels({ state }: { state: ReturnType<typeof useSub2ApiModels> }) {
   const t = useTranslations("settings.account");
-  const { catalog, change, saving, error } = state;
+  const { catalog, change, saving, error, menuKey, setMenuKey } = state;
   if (!catalog) return <p role="status" className="text-xs text-[#6B7280]">{error || t("loadingModels")}</p>;
   const { models, preferences } = catalog;
   const protocols = {
@@ -131,7 +133,8 @@ export function Sub2ApiModels({ state }: { state: ReturnType<typeof useSub2ApiMo
                 {groupLabel}
                 {group && <span className="text-[#6847F4]">{price(group)}</span>}
               </div>
-              <Select disabled={saving} value={group?.group_id || ""} onValueChange={(id) => {
+              <Select open={menuKey === groupKey} onOpenChange={(open) => setMenuKey(open ? groupKey : null)}
+                disabled={saving} value={group?.group_id || ""} onValueChange={(id) => {
                 const members = options.filter((m) => m.group_id === id);
                 const model = members.find((m) => m.id === preferences[modelKey]) ?? members[0];
                 change({ ...preferences, [groupKey]: id, [modelKey]: model.id });
@@ -153,7 +156,8 @@ export function Sub2ApiModels({ state }: { state: ReturnType<typeof useSub2ApiMo
                 {modelLabel}
                 {selected && <span className="text-[#6B7280]">{protocols[selected.protocol]}</span>}
               </div>
-              <Select disabled={saving || !group} value={selected?.id || ""}
+              <Select open={menuKey === modelKey} onOpenChange={(open) => setMenuKey(open ? modelKey : null)}
+                disabled={saving || !group} value={selected?.id || ""}
                 onValueChange={(id) => change({ ...preferences, [modelKey]: id })}>
                 <SelectTrigger aria-label={modelLabel} className={trigger} title={selected?.id}>
                   <SelectValue placeholder={t("selectModel")} />

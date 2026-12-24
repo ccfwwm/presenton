@@ -21,7 +21,7 @@ interface ConfigurationSelectsProps {
 }
 
 const toggleClassName =
-    'h-[22px] w-[36px] border-0 bg-[#D8D8DD] data-[state=checked]:bg-[#7A5AF8] ';
+    'h-[22px] w-[36px] border-0 data-[state=unchecked]:bg-[#D8D8DD] dark:data-[state=unchecked]:bg-zinc-600 data-[state=checked]:bg-[#7A5AF8] dark:[&>span]:!bg-zinc-100';
 
 const toneLabelKeys: Record<string, string> = {
     [ToneType.Default]: 'default',
@@ -120,9 +120,10 @@ const AdvanceSettings = ({
                     instructionsRef.current?.focus({ preventScroll: true });
                 }}
                 onEscapeKeyDown={(event) => {
-                    if (openSelect !== null) {
+                    if (openSelect !== null || modelState.menuKey !== null) {
                         event.preventDefault();
                         setOpenSelect(null);
+                        modelState.setMenuKey(null);
                     }
                 }}
             >
