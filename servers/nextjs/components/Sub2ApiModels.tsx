@@ -9,9 +9,11 @@ import { getApiUrl } from "@/utils/api";
 
 type Kind = "text" | "image";
 type Effort = "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+type ImageOption = "quality" | "complexity" | "resolution";
 type Model = {
   capability: Kind;
   reasoning_levels: Effort[];
+  image_options: Partial<Record<ImageOption, string[]>>;
   protocol: "anthropic" | "google" | "litellm" | "gemini" | "images" | "media";
   group_id: string;
   group_name: string;
@@ -21,7 +23,8 @@ type Model = {
   name: string;
 };
 type Preferences = Record<`${Kind}_group_id` | `${Kind}_model`, string> & {
-  reasoning_effort: "default" | Effort;
+  reasoning_effort: "default" | "auto" | Effort;
+  image_settings: Partial<Record<ImageOption, string>>;
 };
 type Catalog = { models: Model[]; preferences: Preferences };
 
@@ -33,7 +36,7 @@ export function useSub2ApiModels(active: boolean) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [changed, setChanged] = useState(false);
-  const [menuKey, setMenuKey] = useState<keyof Preferences | null>(null);
+  const [menuKey, setMenuKey] = useState<keyof Preferences | ImageOption | null>(null);
 
   useEffect(() => {
     setMenuKey(null);
@@ -55,42 +58,32 @@ export function useSub2ApiModels(active: boolean) {
     return () => controller.abort();
   }, [active, t]);
 
-  const change = (preferences: Preferences) => {
-    if (!catalog) return;
-    const text = catalog.models.find((m) => m.capability === "text" &&
-      m.group_id === preferences.text_group_id && m.id === preferences.text_model);
-    if (preferences.reasoning_effort !== "default" && !text?.reasoning_levels.includes(preferences.reasoning_effort)) {
-      preferences.reasoning_effort = "default";
-    }
-    setSaved(false);
-    setChanged(true);
-    setError("");
-    setCatalog({ ...catalog, preferences });
-  };
-
-  const valid = !!catalog && (["text", "image"] as const).every((kind) => {
+  const isValid = (prefs: Preferences) => !!catalog && (["text", "image"] as const).every((kind) => {
     const choices = catalog.models.filter((item) => item.capability === kind);
     if (!choices.length) return kind === "image";
-    return choices.some((item) => item.group_id === catalog.preferences[`${kind}_group_id`]
-      && item.id === catalog.preferences[`${kind}_model`]);
+    return choices.some((item) => item.group_id === prefs[`${kind}_group_id`]
+      && item.id === prefs[`${kind}_model`]);
   });
 
-  const save = async () => {
-    if (!catalog || !changed) return true;
-    if (!valid || saving) return false;
+  const valid = !!catalog && isValid(catalog.preferences);
+  const save = async (next?: Preferences) => {
+    if (!catalog || (!next && !changed)) return true;
+    const preferences = next ?? catalog.preferences;
+    if (saving || !isValid(preferences)) return false;
     setSaving(true);
     try {
-      const { text_group_id, text_model, reasoning_effort } = catalog.preferences;
+      const { text_group_id, text_model, reasoning_effort } = preferences;
       const response = await fetch(getApiUrl("/api/v1/auth/sub2api/models"), {
-        method: "PUT",
+        method: "PUT", keepalive: true,
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(catalog.models.some((m) => m.capability === "image")
-          ? catalog.preferences : { text_group_id, text_model, reasoning_effort }),
+          ? preferences : { text_group_id, text_model, reasoning_effort }),
       });
       if (!response.ok) throw new Error();
       const data = await response.json();
       dispatch(setLLMConfig(data.config));
+      setCatalog({ ...catalog, preferences: { ...preferences, ...data.preferences } });
       setChanged(false);
       setSaved(true);
       setError("");
@@ -101,6 +94,28 @@ export function useSub2ApiModels(active: boolean) {
     } finally {
       setSaving(false);
     }
+  };
+  const change = (preferences: Preferences) => {
+    if (!catalog || saving) return;
+    const text = catalog.models.find((m) => m.capability === "text" &&
+      m.group_id === preferences.text_group_id && m.id === preferences.text_model);
+    const levels = text?.reasoning_levels ?? [];
+    const effort = preferences.reasoning_effort;
+    if (!levels.length) preferences.reasoning_effort = "default";
+    else if (effort !== "auto" && (effort === "default" || !levels.includes(effort))) {
+      preferences.reasoning_effort = levels.includes("high") ? "high" : "default";
+    }
+    const image = catalog.models.find((m) => m.capability === "image" &&
+      m.group_id === preferences.image_group_id && m.id === preferences.image_model);
+    preferences.image_settings = Object.fromEntries(Object.entries(image?.image_options ?? {}).map(([key, values]) => {
+      const value = preferences.image_settings?.[key as ImageOption];
+      return [key, value && values.includes(value) ? value : values[0]];
+    }));
+    setSaved(false);
+    setChanged(true);
+    setError("");
+    setCatalog({ ...catalog, preferences });
+    void save(preferences);
   };
   return { catalog, change, saving, saved, error, changed, valid, save, menuKey, setMenuKey };
 }
@@ -114,6 +129,11 @@ export function Sub2ApiModels({ state }: { state: ReturnType<typeof useSub2ApiMo
   const { catalog, change, saving, error, menuKey, setMenuKey } = state;
   if (!catalog) return <p role="status" className="text-xs text-[#6B7280]">{error || t("loadingModels")}</p>;
   const { models, preferences } = catalog;
+  const imageLabel = (value: string) => {
+    if (value === "auto") return t("autoEffort");
+    if (value.endsWith("K")) return value;
+    return advanced("reasoningEffortOptions." + value);
+  };
   const protocols = {
     anthropic: "Claude", google: "Gemini", litellm: t("openaiCompatible"),
     gemini: "Gemini", images: t("syncImages"), media: t("asyncImages"),
@@ -182,13 +202,13 @@ export function Sub2ApiModels({ state }: { state: ReturnType<typeof useSub2ApiMo
                 <div className="grid min-w-0 gap-1.5">
                   <span className="text-xs font-medium text-[#3A3A3A] dark:text-zinc-200">{advanced("reasoningEffort")}</span>
                   <Select open={menuKey === "reasoning_effort"} onOpenChange={(open) => setMenuKey(open ? "reasoning_effort" : null)}
-                    value={preferences.reasoning_effort} disabled={saving || !selected.reasoning_levels.length}
+                    value={preferences.reasoning_effort === "default" ? "auto" : preferences.reasoning_effort} disabled={saving || !selected.reasoning_levels.length}
                     onValueChange={(value: Preferences["reasoning_effort"]) => change({ ...preferences, reasoning_effort: value })}>
                     <SelectTrigger className={trigger} aria-label={advanced("reasoningEffort")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className={menu}>
-                      <SelectItem value="default">{t("autoEffort")}</SelectItem>
+                      <SelectItem value="auto">{t("autoEffort")}</SelectItem>
                       {selected.reasoning_levels.map(level => (
                         <SelectItem key={level} value={level}>{advanced(`reasoningEffortOptions.${level}`)}</SelectItem>
                       ))}
@@ -200,9 +220,38 @@ export function Sub2ApiModels({ state }: { state: ReturnType<typeof useSub2ApiMo
                 </p>
               </>
             )}
+            {!isText && selected && (Object.keys(selected.image_options) as ImageOption[]).map((key) => (
+              <div key={key} className="grid min-w-0 gap-1.5">
+                <span className="text-xs font-medium text-[#3A3A3A] dark:text-zinc-200">{t(key)}</span>
+                <Select open={menuKey === key} onOpenChange={(open) => setMenuKey(open ? key : null)}
+                  disabled={saving} value={preferences.image_settings?.[key]}
+                  onValueChange={(value) => change({ ...preferences, image_settings: { ...preferences.image_settings, [key]: value } })}>
+                  <SelectTrigger className={trigger} aria-label={t(key)}><SelectValue /></SelectTrigger>
+                  <SelectContent className={menu}>
+                    {selected.image_options[key]?.map(value => (
+                      <SelectItem key={value} value={value}>{imageLabel(value)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ))}
+            {!isText && selected && Object.keys(selected.image_options).length > 0 && (
+              <p className="self-end text-xs leading-relaxed text-[#6B7280] dark:text-zinc-400 sm:col-span-2">
+                {selected.image_options.complexity && t("complexityHint")}{t("imageCostHint")}
+              </p>
+            )}
           </div>
         );
       })}
+      <div role="status" className="text-xs text-[#6B7280] dark:text-zinc-400">
+        {saving ? t("savingModels") : state.saved
+          ? <span className="text-emerald-700 dark:text-emerald-400">{t("modelApplied")}</span>
+          : t("autoSave")}
+      </div>
+      {error && state.changed && (
+        <button type="button" className="w-fit text-sm font-medium text-violet-600 dark:text-violet-300"
+          disabled={saving || !state.valid} onClick={() => void state.save()}>{t("saveModels")}</button>
+      )}
       {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );

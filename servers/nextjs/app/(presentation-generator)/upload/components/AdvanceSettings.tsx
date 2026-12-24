@@ -86,6 +86,7 @@ const AdvanceSettings = ({
 
     return (
         <Dialog open={openAdvanced} onOpenChange={(open) => {
+            if (!open && modelState.saving) return;
             setOpenAdvanced(open);
             if (!open) setOpenSelect(null);
         }}>

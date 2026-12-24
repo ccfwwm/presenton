@@ -120,15 +120,6 @@ export default function UserAccountSettings({
             <p className="mt-1 text-xs leading-relaxed text-[#6B7280]">{t("modelsDescription")}</p>
             <div className="mt-5 grid gap-4">
               <Sub2ApiModels state={modelState} />
-              <button
-                type="button"
-                disabled={modelState.saving || !modelState.valid || !modelState.changed}
-                onClick={() => void modelState.save()}
-                className="w-fit rounded-full bg-[#7C51F8] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#6d46e6] disabled:opacity-50"
-              >
-                {modelState.saving ? t("savingModels") : t("saveModels")}
-              </button>
-              {modelState.saved && <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">{tSettings("savedTitle")}</p>}
             </div>
           </section>
 
