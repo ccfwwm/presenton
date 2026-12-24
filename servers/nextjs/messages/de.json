@@ -666,6 +666,9 @@
     "incomplete": "Die Antwort wurde unterbrochen. Gespeicherte Änderungen bleiben erhalten. Prüfe den wiederhergestellten Entwurf vor dem Fortfahren.",
     "tooLong": "Die Anfrage überschreitet das Kontextfenster. Wähle weniger Folien aus.",
     "failed": "Bearbeitung unvollständig",
+    "slideReference": "Folie {index}",
+    "elementSent": "{label}. Der HTML-Code des ausgewählten Elements wird mitgesendet.",
+    "contextSent": "Mitgesendeter Kontext",
     "skipSaved": "Überspringe die gespeicherten Seiten {pages}, verwende vorhandene Bilder und erledige nur die übrigen Änderungen.",
     "history": {
       "open": "Gespeicherte Chats öffnen",

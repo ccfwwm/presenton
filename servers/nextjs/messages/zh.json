@@ -1,7 +1,7 @@
 {
   "common": {
     "signingOut": "正在退出",
-    "close": "Close",
+    "close": "关闭",
     "cancel": "取消",
     "continue": "继续"
   },
@@ -677,6 +677,8 @@
     "incomplete": "本轮回复中断，未执行不完整的修改。已保存的改动仍在，原指令已放回输入框，请核对后继续。",
     "tooLong": "本次内容超出模型上下文。请缩小编辑范围后再发送。",
     "failed": "本次编辑未完成",
+    "slideReference": "第 {index} 页",
+    "elementSent": "{label}，所选元素的 HTML 会随指令发送。",
     "skipSaved": "请先核对当前内容，跳过本轮已保存的第 {pages} 页，复用已有配图，只完成以下要求中剩余的部分。",
     "history": {
       "open": "打开对话记录",
@@ -689,7 +691,7 @@
       "emptyHint": "发起对话后，记录会保存在这里。",
       "untitled": "未命名对话",
       "id": "ID <identifier>{id}…</identifier>",
-      "optionsFor": "Conversation options for {title}",
+      "optionsFor": "对话「{title}」的操作",
       "options": "对话操作",
       "delete": "删除",
       "startNew": "发起新对话",

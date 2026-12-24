@@ -663,6 +663,9 @@
     "incomplete": "The response stopped. Incomplete edits were skipped. Saved changes remain. Review the restored draft before continuing.",
     "tooLong": "This request exceeds the model context. Try fewer slides at a time.",
     "failed": "Edit incomplete",
+    "slideReference": "Slide {index}",
+    "elementSent": "{label}. The selected element HTML is sent with the prompt.",
+    "contextSent": "Context sent with the prompt",
     "skipSaved": "Review the current deck, skip saved pages {pages}, reuse existing images and complete only the remaining work.",
     "history": {
       "open": "Open saved chats",

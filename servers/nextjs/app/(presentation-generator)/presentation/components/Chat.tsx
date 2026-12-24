@@ -144,18 +144,13 @@ type ChatConversationListItem = ChatConversationSummary & {
   title?: string;
 };
 
-const describeHtmlSelection = (selection: ChatHtmlSelection) => {
+const describeHtmlSelection = (selection: ChatHtmlSelection, zh: boolean) => {
   const tag = selection.elementTag?.toLowerCase();
-  const elementLabel =
-    tag && /^h[1-6]$/.test(tag)
-      ? "Heading"
-      : tag === "p"
-        ? "Paragraph"
-        : tag === "img"
-          ? "Image"
-          : tag
-            ? tag.toUpperCase()
-            : "Element";
+  const labels: Record<string, string> = zh
+    ? { heading: "标题", p: "段落", img: "图片", element: "元素" }
+    : { heading: "Heading", p: "Paragraph", img: "Image", element: "Element" };
+  const kind = tag && /^h[1-6]$/.test(tag) ? "heading" : tag || "element";
+  const elementLabel = labels[kind] ?? kind.toUpperCase();
   const selectedText = selection.selectedText?.replace(/\s+/g, " ").trim();
   return selectedText ? `${elementLabel} · ${selectedText}` : elementLabel;
 };
@@ -171,37 +166,6 @@ const describeTemplateV2Target = (
       target.elementType ||
       target.componentId ||
       target.kind;
-
-const buildMessageContextTags = ({
-  currentSlide,
-  htmlSelection,
-  templateTarget,
-}: {
-  currentSlide?: number;
-  htmlSelection: ChatHtmlSelection | null;
-  templateTarget: ChatProps["selectedTemplateV2Target"];
-}): ChatContextTag[] => {
-  const tags: ChatContextTag[] = [];
-  if (typeof currentSlide === "number") {
-    tags.push({
-      id: "slide",
-      label: `Slide ${currentSlide + 1}`,
-      title: `Slide ${currentSlide + 1}`,
-    });
-  }
-  if (templateTarget) {
-    const label = describeTemplateV2Target(templateTarget);
-    tags.push({ id: "target", label, title: label });
-  } else if (htmlSelection) {
-    const label = describeHtmlSelection(htmlSelection);
-    tags.push({
-      id: "target",
-      label,
-      title: `${label}. The selected element HTML is sent with the prompt.`,
-    });
-  }
-  return tags;
-};
 
 const ContextTags = ({
   tags,
@@ -1706,11 +1670,7 @@ const Chat = ({
       role: "user",
       content: outboundMessage,
       layoutPreview: options.layoutPreview,
-      contextTags: buildMessageContextTags({
-        currentSlide,
-        htmlSelection: selectionContext,
-        templateTarget: selectedTemplateV2Target,
-      }),
+      contextTags: composerContextTags.map(({ id, label, title }) => ({ id, label, title })),
     };
 
     const assistantMessageId = createMessageId();
@@ -1978,27 +1938,23 @@ const Chat = ({
     } catch (error) {
       if (abortControllerRef.current !== streamAbortController) return;
       restoreDraft();
+      setMessages((previous) =>
+        previous
+          .filter((entry) => entry.id !== assistantMessageId || entry.content.trim() || entry.editPreview)
+          .map((entry) => entry.id === assistantMessageId
+            ? { ...entry, toolCalls: [], activity: [] }
+            : entry)
+      );
+      setExpandedActivityByMessage((previous) => {
+        const next = { ...previous };
+        delete next[assistantMessageId];
+        return next;
+      });
       if (isAbortError(error)) {
         const metrics = promptMetricsRef.current;
         trackEvent(MixpanelEvent.AI_Assistant_Prompt_Stopped, {
           ...baseAnalyticsProps(),
           duration_ms: metrics ? Date.now() - metrics.startedAt : null,
-        });
-        setMessages((previous) =>
-          previous.map((message) =>
-            message.id === assistantMessageId
-              ? {
-                ...message,
-                toolCalls: [],
-                activity: [],
-              }
-              : message
-          )
-        );
-        setExpandedActivityByMessage((previous) => {
-          const next = { ...previous };
-          delete next[assistantMessageId];
-          return next;
         });
         return;
       }
@@ -2017,22 +1973,6 @@ const Chat = ({
         unique_tools: metrics ? Array.from(metrics.uniqueTools) : [],
       });
 
-      setMessages((previous) =>
-        previous.map((entry) =>
-          entry.id === assistantMessageId
-            ? {
-              ...entry,
-              toolCalls: [],
-              activity: [],
-            }
-            : entry
-        )
-      );
-      setExpandedActivityByMessage((previous) => {
-        const next = { ...previous };
-        delete next[assistantMessageId];
-        return next;
-      });
       setErrorMessage(message);
       setMessages((previous) => [
         ...previous,
@@ -2293,12 +2233,12 @@ const Chat = ({
   const chatSlideReference =
     typeof currentSlide === "number" &&
       hiddenOverlaySlideReference !== currentSlide
-      ? `Slide ${currentSlide + 1}`
+      ? t("slideReference", { index: currentSlide + 1 })
       : "";
   const chatTargetReference = selectedTemplateV2Target
     ? describeTemplateV2Target(selectedTemplateV2Target)
     : chatHtmlSelection
-      ? describeHtmlSelection(chatHtmlSelection)
+      ? describeHtmlSelection(chatHtmlSelection, isChinese)
       : "";
   const clearChatTargetReference = chatHtmlSelection
     ? () => dispatch(clearChatHtmlSelection())
@@ -2320,7 +2260,7 @@ const Chat = ({
             id: "target",
             label: chatTargetReference,
             title: chatHtmlSelection
-              ? `${chatTargetReference}. The selected element HTML is sent with the prompt.`
+              ? t("elementSent", { label: chatTargetReference })
               : chatTargetReference,
             onRemove: clearChatTargetReference,
           },
@@ -2437,9 +2377,9 @@ const Chat = ({
                     <div className="flex min-h-[17px] items-center">
                       <p
                         className="min-w-0 max-w-full truncate text-xs font-bold leading-[normal] text-[#333333]"
-                        title={selectedTextModel}
+                        title={message.role === "error" ? t("failed") : selectedTextModel}
                       >
-                        {selectedTextModel}
+                        {message.role === "error" ? t("failed") : selectedTextModel}
                       </p>
                     </div>
 

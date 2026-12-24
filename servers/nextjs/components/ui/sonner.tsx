@@ -1,6 +1,7 @@
 "use client"
 
 import type React from "react"
+import { useTranslations } from "next-intl"
 import { BadgeCheck, Loader2, ShieldAlert, TriangleAlert } from "lucide-react"
 import { Toaster as Sonner, toast as sonnerToast, type ExternalToast } from "sonner"
 
@@ -58,13 +59,14 @@ export const notify = {
 type ToasterProps = React.ComponentProps<typeof Sonner>
 
 const Toaster = ({ icons, ...props }: ToasterProps) => {
+  const closeLabel = useTranslations("common")("close")
   const defaultIcons: NonNullable<ToasterProps["icons"]> = {
     success: <BadgeCheck aria-hidden="true" />,
     error: <ShieldAlert aria-hidden="true" />,
     info: <NeutralToastIcon />,
     warning: <TriangleAlert aria-hidden="true" />,
     loading: <Loader2 aria-hidden="true" className="animate-spin" />,
-    close: <span aria-hidden="true">Got it!</span>,
+    close: <span aria-hidden="true">{closeLabel}</span>,
   }
 
   return (
@@ -169,7 +171,7 @@ const Toaster = ({ icons, ...props }: ToasterProps) => {
           color: rgb(124, 58, 237) !important;
         }
 
-        /* Outline buttons like the mock ("Got it!") */
+        /* Outline buttons */
         [data-sonner-toast][data-styled="true"] [data-button] {
           height: auto !important;
           padding: clamp(4px, 0.3rem + 0.2vw, 7px)
@@ -186,7 +188,7 @@ const Toaster = ({ icons, ...props }: ToasterProps) => {
           box-shadow: none !important;
         }
 
-        /* Always-present "Got it!" button (styled close button) */
+        /* Dismiss notification */
         [data-sonner-toast][data-styled="true"] [data-close-button] {
           position: static !important;
           inset: auto !important;
@@ -323,7 +325,7 @@ const Toaster = ({ icons, ...props }: ToasterProps) => {
         closeButton
         toastOptions={{
           closeButton: true,
-          closeButtonAriaLabel: "Dismiss notification",
+          closeButtonAriaLabel: closeLabel,
           classNames: {
             toast: "group toast",
             description: "group-[.toast]:text-muted-foreground",
