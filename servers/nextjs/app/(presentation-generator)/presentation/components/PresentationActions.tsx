@@ -209,7 +209,7 @@ const insertActions: ActionId[] = [
   "ai", "blocks", "texts", "charts", "infograph", "tables", "images", "shapes",
 ];
 
-const PALETTE_LABELS_ZH: Record<string, string> = { Equation: "公式", Quadratic: "一元二次方程", Summation: "求和", Integral: "积分", Matrix: "矩阵", "Title Block": "标题组合", Subtitle: "副标题", "Bullet List": "项目符号列表", "Order List": "有序列表", "List Item": "列表项", Quote: "引用", "Body Text": "正文", "Add a heading": "添加标题", "Add a subheading": "添加副标题", "Add a body text": "添加正文", "Add a bullet point": "添加项目符号", "Bar Chart": "柱状图", "Horizontal Bar": "条形图", "Stacked Bar": "堆积柱状图", "Horizontal Stack Bar": "堆积条形图", "Line Chart": "折线图", "Pie Chart": "饼图", "Area Chart": "面积图", "Donut Chart": "环形图", "Scatter Chart": "散点图", "Radar Chart": "雷达图", "Polar Area": "极区图", "Progress Bar": "进度条", "Gauge Chart": "仪表盘", "Gantt Chart": "甘特图", Timeline: "时间线", Roadmap: "路线图", Milestones: "里程碑", Staircase: "阶梯图", "Supply Chain": "供应链", "Step Blocks": "阶梯模块", "Maturity Model": "成熟度模型", "Pillar Framework": "支柱框架", "Transformation Hub": "转型中心", "Diagonal Circles": "斜向圆形图", "Risk Matrix": "风险矩阵", "Chevron Process": "箭头流程图", "Radial Cycle": "环形循环图", "Conversion Funnel": "转化漏斗", "Vertical Funnel": "纵向漏斗", Pyramid: "金字塔", "Segmented Wheel": "分区轮盘", "Customer Journey": "客户旅程", "Before & After": "前后对比", "Impact / Effort": "影响与投入", "Comparison Matrix": "对比矩阵", "Organization Chart": "组织架构图", "Decision Tree": "决策树", "Mind Map": "思维导图", "Simple Table": "简单表格", "Comparison Table": "对比表格", "Project Tracker": "项目进度表", "Metrics Table": "指标表格", "Square Frame": "方形相框", "Rounded Frame": "圆角相框", "Circle Frame": "圆形相框", "Pentagon Frame": "五边形相框", "Polaroid Frame": "拍立得相框", "Torn Paper Frame": "撕纸相框", "Film Strip": "胶片", "Petal Collage": "花瓣拼贴", "Clover Frame": "四叶草相框", "Circle Triptych": "三联圆形", "Starburst Frame": "星芒相框", "Three Image Strip": "三图横排", "Postage Frame": "邮票相框", "Torn Bottom Frame": "下缘撕纸相框", "Image Collage": "图片拼贴", "Vertical Stack": "竖向叠放", "Full Image": "全幅图片", "Image Grid": "图片网格", "Two Images": "并排双图", "Corner Frame": "角饰相框", "Image + Text": "图文组合", "Image + Caption": "图片与图注" };
+const PALETTE_LABELS_ZH: Record<string, string> = { Equation: "公式", Quadratic: "一元二次方程", Summation: "求和", Integral: "积分", Matrix: "矩阵", "Title Block": "标题组合", Subtitle: "副标题", "Bullet List": "项目符号列表", "Order List": "有序列表", "List Item": "列表项", Quote: "引用", "Body Text": "正文", "Add a heading": "添加标题", "Add a subheading": "添加副标题", "Add a body text": "添加正文", "Add a bullet point": "添加项目符号", "Bar Chart": "柱状图", "Horizontal Bar": "条形图", "Stacked Bar": "堆积柱状图", "Horizontal Stack Bar": "堆积条形图", "Line Chart": "折线图", "Pie Chart": "饼图", "Area Chart": "面积图", "Donut Chart": "环形图", "Scatter Chart": "散点图", "Radar Chart": "雷达图", "Polar Area": "极区图", "Progress Bar": "进度条", "Gauge Chart": "仪表盘", "Gantt Chart": "甘特图", Timeline: "时间线", Roadmap: "路线图", Milestones: "里程碑", Staircase: "阶梯图", "Supply Chain": "供应链", "Step Blocks": "阶梯模块", "Maturity Model": "成熟度模型", "Pillar Framework": "支柱框架", "Transformation Hub": "转型中心", "Diagonal Circles": "斜向圆形图", "Risk Matrix": "风险矩阵", "Chevron Process": "箭头流程图", "Radial Cycle": "环形循环图", "Conversion Funnel": "转化漏斗", "Vertical Funnel": "纵向漏斗", Pyramid: "金字塔", "Segmented Wheel": "分区轮盘", "Customer Journey": "客户旅程", "Before & After": "前后对比", "Impact / Effort": "影响与投入", "Comparison Matrix": "对比矩阵", "Organization Chart": "组织架构图", "Decision Tree": "决策树", "Mind Map": "思维导图", "Simple Table": "简单表格", "Comparison Table": "对比表格", "Project Tracker": "项目进度表", "Metrics Table": "指标表格", "Square Frame": "方形相框", "Rounded Frame": "圆角相框", "Circle Frame": "圆形相框", "Pentagon Frame": "五边形相框", "Polaroid Frame": "拍立得相框", "Torn Paper Frame": "撕纸相框", "Film Strip": "胶片", "Petal Collage": "花瓣拼贴", "Clover Frame": "四叶草相框", "Circle Triptych": "三联圆形", "Starburst Frame": "星芒相框", "Three Image Strip": "三图横排", "Postage Frame": "邮票相框", "Torn Bottom Frame": "下缘撕纸相框", "Image Collage": "图片拼贴", "Vertical Stack": "竖向叠放", "Full Image": "全幅图片", "Image Grid": "图片网格", "Two Images": "并排双图", "Corner Frame": "角饰相框", "Image + Text": "图文组合", "Image + Caption": "图片与图注", "Basic Shapes": "基本形状", "Lines & Arrows": "线条与箭头", "Block Arrows": "块状箭头", Symbols: "符号", Rectangle: "矩形", "Rounded Rect": "圆角矩形", Capsule: "胶囊形", Circle: "圆形", Ellipse: "椭圆", Triangle: "三角形", "Right Triangle": "直角三角形", Diamond: "菱形", Parallelogram: "平行四边形", Trapezoid: "梯形", Pentagon: "五边形", Hexagon: "六边形", Octagon: "八边形", Teardrop: "水滴形", Line: "直线", Arrow: "箭头", "Double Arrow": "双向箭头", "Stealth Arrow": "燕尾箭头", "Filled Arrow": "实心箭头", "Filled Double": "实心双向箭头", "Circle + Arrow": "圆点箭头", "Square + Arrow": "方形箭头", "Diamond + Arrow": "菱形箭头", "Right Arrow": "向右箭头", "Left Arrow": "向左箭头", "Up Arrow": "向上箭头", "Down Arrow": "向下箭头", "Left–Right Arrow": "左右双向箭头", "Up–Down Arrow": "上下双向箭头", Chevron: "折角形", "Notched Arrow": "缺口箭头", "Bent Arrow": "弯折箭头", "Four-Way Arrow": "四向箭头", Plus: "加号", Cross: "交叉", Lightning: "闪电", "Speech Bubble": "对话气泡", Cloud: "云朵", Heart: "心形", Star: "星形", Bookmark: "书签", Shield: "盾牌", Flag: "旗帜", Moon: "月亮", Sun: "太阳", Home: "主页", Play: "播放" };
 const paletteLabel = (label: string, locale: string) => locale === "zh" ? PALETTE_LABELS_ZH[label] ?? label : label;
 
 const actionIconSrc: Record<ActionId, string> = {
@@ -929,6 +929,7 @@ function ShapesPanel({
   theme: TemplateTheme;
 }) {
   const [query, setQuery] = useState("");
+  const locale = useLocale();
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
     () =>
       Object.fromEntries(elementItemGroups.map((group) => [group.label, true])),
@@ -1009,7 +1010,7 @@ function ShapesPanel({
                       className="text-[#3F3F46]"
                     />
                     <span className="text-[16px] font-normal leading-6 text-[#27272A]">
-                      {group.label}
+                      {paletteLabel(group.label, locale)}
                     </span>
                   </button>
                 </div>
@@ -1041,8 +1042,8 @@ function ShapesPanel({
                             disabled &&
                               "cursor-not-allowed opacity-50",
                           )}
-                          aria-label={`Add ${item.label}`}
-                          title={item.label}
+                          aria-label={`${locale === "zh" ? "添加" : "Add"} ${paletteLabel(item.label, locale)}`}
+                          title={paletteLabel(item.label, locale)}
                         >
                           <span className="block aspect-video w-full overflow-hidden rounded-[inherit] transition-shadow group-hover:ring-1 group-hover:ring-inset group-hover:ring-[#D9D0FF] group-focus-visible:ring-2 group-focus-visible:ring-inset group-focus-visible:ring-[#7A5AF8]/40">
                             <InsertPalettePreview
@@ -2401,3 +2402,4 @@ const PresentationActions = (props: PresentationActionsProps) => {
 };
 
 export default PresentationActions;
+
