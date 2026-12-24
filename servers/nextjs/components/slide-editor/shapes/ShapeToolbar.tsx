@@ -78,13 +78,13 @@ type ShadowFallback = {
 type CurveMode = "none" | "smooth";
 
 const VECTOR_MARKER_OPTIONS: Array<{ label: string; value: VectorMarker }> = [
-  { label: "None", value: "none" },
-  { label: "Arrow", value: "arrow" },
+  { label: "无", value: "none" },
+  { label: "箭头", value: "arrow" },
   { label: "Stealth arrow", value: "stealth" },
   { label: "Filled arrow", value: "triangle" },
-  { label: "Circle", value: "circle" },
+  { label: "圆形", value: "circle" },
   { label: "Square", value: "square" },
-  { label: "Diamond", value: "diamond" },
+  { label: "菱形", value: "diamond" },
 ];
 
 export function ShapeToolbar({
@@ -266,7 +266,7 @@ export function ShapeToolbar({
         {openPanel === "fill" ? (
           <Panel className="w-[220px] space-y-3 p-3">
             <ToggleRow
-              label="Fill"
+              label="填充"
               enabled={fillEnabled}
               onToggle={() => setFillEnabled(!fillEnabled)}
             />
@@ -305,7 +305,7 @@ export function ShapeToolbar({
         {openPanel === "stroke" ? (
           <Panel className="w-[220px] space-y-3 p-3">
             <ToggleRow
-              label="Stroke"
+              label="描边"
               enabled={strokeEnabled}
               onToggle={() => setStrokeEnabled(!strokeEnabled)}
             />
@@ -378,7 +378,7 @@ export function ShapeToolbar({
       {canRoundCorners ? (
         <div className="relative">
           <ToolbarButton
-            title="Border radius"
+            title="圆角"
             pressed={openPanel === "radius"}
             onClick={() => togglePanel("radius")}
           >
@@ -387,7 +387,7 @@ export function ShapeToolbar({
           {openPanel === "radius" ? (
             <Panel className="w-[252px] space-y-3 p-3">
               <SliderField
-                label="Border radius"
+                label="圆角"
                 value={radius}
                 min={0}
                 max={maxRadius}
@@ -465,7 +465,7 @@ export function ShapeToolbar({
                       ) : (
                         <ToggleLeft size={17} aria-hidden="true" />
                       )}
-                      {vectorClosed ? "On" : "Off"}
+                      {vectorClosed ? "开启" : "关闭"}
                     </span>
                   </button>
 
@@ -653,7 +653,7 @@ export function ToggleRow({
         ) : (
           <ToggleLeft size={17} aria-hidden="true" />
         )}
-        {enabled ? "On" : "Off"}
+        {enabled ? "开启" : "关闭"}
       </span>
     </button>
   );
@@ -675,13 +675,13 @@ export function ShadowPanel({
   return (
     <Panel className="left-auto right-0 w-[282px] translate-x-0 space-y-4 p-4">
       {onToggle ? (
-        <ToggleRow label="Shadow" enabled={enabled} onToggle={onToggle} />
+        <ToggleRow label="阴影" enabled={enabled} onToggle={onToggle} />
       ) : null}
 
       {enabled ? (
         <>
           <div className="space-y-2">
-            <div className="text-[12px] font-medium text-[#4B5563]">Position</div>
+            <div className="text-[12px] font-medium text-[#4B5563]">位置</div>
             <div className="grid grid-cols-2 gap-2">
               <NumberField
                 label="X"
@@ -705,7 +705,7 @@ export function ShadowPanel({
           </div>
 
           <div className="space-y-2">
-            <div className="text-[12px] font-medium text-[#4B5563]">Blur</div>
+            <div className="text-[12px] font-medium text-[#4B5563]">模糊</div>
             <NumberField
               label="Amount"
               value={shadow.blur ?? fallback.blur}
@@ -726,7 +726,7 @@ export function ShadowPanel({
           </div>
 
           <SliderField
-            label="Opacity"
+            label="不透明度"
             value={shadow.opacity ?? fallback.opacity}
             min={0}
             max={1}

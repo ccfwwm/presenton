@@ -29,12 +29,12 @@ const ICON_WEIGHT_PATTERN = ICON_WEIGHTS.join("|");
 const ICON_SEARCH_DEBOUNCE_MS = 500;
 
 const ICON_WEIGHT_LABELS: Record<IconWeight, string> = {
-  thin: "Thin",
-  light: "Light",
-  regular: "Regular",
-  bold: "Bold",
-  fill: "Fill",
-  duotone: "Duotone",
+  thin: "极细",
+  light: "细体",
+  regular: "常规",
+  bold: "粗体",
+  fill: "填充",
+  duotone: "双色",
 };
 
 const normalizeIconWeight = (weight?: string | null): IconWeight => {

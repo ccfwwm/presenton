@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   AlignCenter,
   AreaChart,
@@ -208,6 +208,9 @@ function presentationActionsUiReducer(
 const insertActions: ActionId[] = [
   "ai", "blocks", "texts", "charts", "infograph", "tables", "images", "shapes",
 ];
+
+const PALETTE_LABELS_ZH: Record<string, string> = { Equation: "公式", Quadratic: "一元二次方程", Summation: "求和", Integral: "积分", Matrix: "矩阵", "Title Block": "标题组合", Subtitle: "副标题", "Bullet List": "项目符号列表", "Order List": "有序列表", "List Item": "列表项", Quote: "引用", "Body Text": "正文", "Add a heading": "添加标题", "Add a subheading": "添加副标题", "Add a body text": "添加正文", "Add a bullet point": "添加项目符号", "Bar Chart": "柱状图", "Horizontal Bar": "条形图", "Stacked Bar": "堆积柱状图", "Horizontal Stack Bar": "堆积条形图", "Line Chart": "折线图", "Pie Chart": "饼图", "Area Chart": "面积图", "Donut Chart": "环形图", "Scatter Chart": "散点图", "Radar Chart": "雷达图", "Polar Area": "极区图", "Progress Bar": "进度条", "Gauge Chart": "仪表盘", "Gantt Chart": "甘特图", Timeline: "时间线", Roadmap: "路线图", Milestones: "里程碑", Staircase: "阶梯图", "Supply Chain": "供应链", "Step Blocks": "阶梯模块", "Maturity Model": "成熟度模型", "Pillar Framework": "支柱框架", "Transformation Hub": "转型中心", "Diagonal Circles": "斜向圆形图", "Risk Matrix": "风险矩阵", "Chevron Process": "箭头流程图", "Radial Cycle": "环形循环图", "Conversion Funnel": "转化漏斗", "Vertical Funnel": "纵向漏斗", Pyramid: "金字塔", "Segmented Wheel": "分区轮盘", "Customer Journey": "客户旅程", "Before & After": "前后对比", "Impact / Effort": "影响与投入", "Comparison Matrix": "对比矩阵", "Organization Chart": "组织架构图", "Decision Tree": "决策树", "Mind Map": "思维导图", "Simple Table": "简单表格", "Comparison Table": "对比表格", "Project Tracker": "项目进度表", "Metrics Table": "指标表格", "Square Frame": "方形相框", "Rounded Frame": "圆角相框", "Circle Frame": "圆形相框", "Pentagon Frame": "五边形相框", "Polaroid Frame": "拍立得相框", "Torn Paper Frame": "撕纸相框", "Film Strip": "胶片", "Petal Collage": "花瓣拼贴", "Clover Frame": "四叶草相框", "Circle Triptych": "三联圆形", "Starburst Frame": "星芒相框", "Three Image Strip": "三图横排", "Postage Frame": "邮票相框", "Torn Bottom Frame": "下缘撕纸相框", "Image Collage": "图片拼贴", "Vertical Stack": "竖向叠放", "Full Image": "全幅图片", "Image Grid": "图片网格", "Two Images": "并排双图", "Corner Frame": "角饰相框", "Image + Text": "图文组合", "Image + Caption": "图片与图注" };
+const paletteLabel = (label: string, locale: string) => locale === "zh" ? PALETTE_LABELS_ZH[label] ?? label : label;
 
 const actionIconSrc: Record<ActionId, string> = {
   ai: "/figma/presentation-actions/ai.svg",
@@ -511,7 +514,10 @@ const PaletteCard = ({
   onClick?: () => void;
   previewKind: InsertPalettePreviewKind;
   theme: TemplateTheme;
-}) => (
+}) => {
+  const locale = useLocale();
+  const displayLabel = paletteLabel(item.label, locale);
+  return (
   <button
     type="button"
     disabled={disabled}
@@ -521,17 +527,18 @@ const PaletteCard = ({
       disabled &&
         "cursor-not-allowed opacity-50 hover:translate-y-0 hover:border-[#EDEEF0] hover:shadow-sm",
     )}
-    aria-label={`Add ${item.label}`}
-    title={item.label}
+    aria-label={`${locale === "zh" ? "添加" : "Add"} ${displayLabel}`}
+    title={displayLabel}
   >
     <div className="aspect-video w-full overflow-hidden bg-white">
       <InsertPalettePreview itemId={item.id} kind={previewKind} theme={theme} />
     </div>
     <span className="block truncate border-t border-[#F0F1F3] px-2.5 py-2 text-[11px] font-medium leading-4 text-[#344054]">
-      {item.label}
+      {displayLabel}
     </span>
   </button>
-);
+  );
+};
 
 const PaletteGrid = ({
   disabled = false,
@@ -609,6 +616,7 @@ function TextsPanel({
   theme: TemplateTheme;
 }) {
   const [compositionsExpanded, setCompositionsExpanded] = useState(true);
+  const locale = useLocale();
 
   return (
     <div className="h-full overflow-y-auto bg-white hide-scrollbar">
@@ -640,7 +648,7 @@ function TextsPanel({
                   disabled &&
                     "cursor-not-allowed opacity-50 hover:translate-y-0 hover:border-[#E4E4E7] hover:bg-white hover:shadow-none",
                 )}
-                aria-label={option.label}
+                aria-label={paletteLabel(option.label, locale)}
               >
                 {"bullet" in option && option.bullet ? (
                   <span
@@ -650,7 +658,7 @@ function TextsPanel({
                     •
                   </span>
                 ) : null}
-                <span>{option.label}</span>
+                <span>{paletteLabel(option.label, locale)}</span>
               </button>
             );
           })}
@@ -671,10 +679,10 @@ function TextsPanel({
               className="text-[#A1A1AA]"
             />
             <span className="text-[15px] font-medium leading-5 text-[#27272A]">
-              Compositions
+              {locale === "zh" ? "组合样式" : "Compositions"}
             </span>
             <span className="ml-auto text-[11px] font-normal tabular-nums text-[#A1A1AA]">
-              {textCompositionItems.length} Options
+              {textCompositionItems.length} {locale === "zh" ? "项" : "Options"}
             </span>
           </button>
         </div>
@@ -737,6 +745,7 @@ function ChartsPanel({
   theme: TemplateTheme;
 }) {
   const [query, setQuery] = useState("");
+  const locale = useLocale();
   const visibleItems = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     if (!normalizedQuery) return chartTypeItems;
@@ -750,12 +759,12 @@ function ChartsPanel({
     <div className="h-full overflow-y-auto bg-white hide-scrollbar">
       <div className="sticky top-0 z-20 border-b border-[#F4F4F5] bg-white/95 px-[clamp(14px,1.4vw,20px)] pb-4 pt-5 backdrop-blur-sm">
         <label className="relative block">
-          <span className="sr-only">Search charts</span>
+          <span className="sr-only">{useLocale() === "zh" ? "搜索图表" : "Search charts"}</span>
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search Charts..."
+            placeholder={useLocale() === "zh" ? "搜索图表…" : "Search Charts..."}
             className="h-11 w-full appearance-none border-0 border-b border-[#E4E4E7] bg-transparent px-0 pr-8 text-[15px] font-normal text-[#191919] outline-none transition-colors placeholder:text-[#A1A1AA] focus:border-[#7A5AF8] [&::-webkit-search-cancel-button]:hidden"
           />
           {query ? (
@@ -763,7 +772,7 @@ function ChartsPanel({
               type="button"
               onClick={() => setQuery("")}
               className="absolute right-0 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[#A1A1AA] transition-colors hover:bg-[#F0EEFF] hover:text-[#6938EF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A5AF8]/40"
-              aria-label="Clear chart search"
+              aria-label={useLocale() === "zh" ? "清空图表搜索" : "Clear chart search"}
             >
               <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
             </button>
@@ -820,7 +829,7 @@ function ChartsPanel({
               aria-hidden
             />
             <p className="mt-2 text-[12px] font-medium text-[#52525B]">
-              No matching charts
+              {useLocale() === "zh" ? "没有匹配的图表" : "No matching charts"}
             </p>
             <p className="mt-1 text-[11px] leading-4 text-[#A1A1AA]">
               Try a different name or keyword.
@@ -947,12 +956,12 @@ function ShapesPanel({
     <div className="h-full overflow-y-auto bg-white hide-scrollbar">
       <div className="sticky top-0 z-30 border-b border-[#F4F4F5] bg-white/95 px-[clamp(14px,1.4vw,20px)] pb-4 pt-5 backdrop-blur-sm">
         <label className="relative block">
-          <span className="sr-only">Search elements</span>
+          <span className="sr-only">{useLocale() === "zh" ? "搜索元素" : "Search elements"}</span>
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search Elements..."
+            placeholder={useLocale() === "zh" ? "搜索元素…" : "Search Elements..."}
             className="h-11 w-full appearance-none border-0 border-b border-[#E4E4E7] bg-transparent px-0 pr-8 text-[15px] font-normal text-[#191919] outline-none transition-colors placeholder:text-[#A1A1AA] focus:border-[#7A5AF8] [&::-webkit-search-cancel-button]:hidden"
           />
           {query ? (
@@ -960,7 +969,7 @@ function ShapesPanel({
               type="button"
               onClick={() => setQuery("")}
               className="absolute right-0 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[#A1A1AA] transition-colors hover:bg-[#F0EEFF] hover:text-[#6938EF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A5AF8]/40"
-              aria-label="Clear element search"
+              aria-label={useLocale() === "zh" ? "清空元素搜索" : "Clear element search"}
             >
               <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
             </button>
@@ -1087,6 +1096,7 @@ function InfographicsPanel({
   theme: TemplateTheme;
 }) {
   const [query, setQuery] = useState("");
+  const locale = useLocale();
   const visibleItems = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     if (!normalizedQuery) return infographicItems;
@@ -1100,12 +1110,12 @@ function InfographicsPanel({
     <div className="h-full overflow-y-auto bg-white hide-scrollbar">
       <div className="sticky top-0 z-20 border-b border-[#F4F4F5] bg-white/95 px-[clamp(14px,1.4vw,20px)] pb-4 pt-5 backdrop-blur-sm">
         <label className="relative block">
-          <span className="sr-only">Search infographics</span>
+          <span className="sr-only">{useLocale() === "zh" ? "搜索信息图" : "Search infographics"}</span>
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search Infographics..."
+            placeholder={useLocale() === "zh" ? "搜索信息图…" : "Search Infographics..."}
             className="h-11 w-full appearance-none border-0 border-b border-[#E4E4E7] bg-transparent px-0 pr-8 text-[15px] font-normal text-[#191919] outline-none transition-colors placeholder:text-[#A1A1AA] focus:border-[#7A5AF8] [&::-webkit-search-cancel-button]:hidden"
           />
           {query ? (
@@ -1113,7 +1123,7 @@ function InfographicsPanel({
               type="button"
               onClick={() => setQuery("")}
               className="absolute right-0 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[#A1A1AA] transition-colors hover:bg-[#F0EEFF] hover:text-[#6938EF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A5AF8]/40"
-              aria-label="Clear infographic search"
+              aria-label={useLocale() === "zh" ? "清空信息图搜索" : "Clear infographic search"}
             >
               <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
             </button>
@@ -1122,7 +1132,7 @@ function InfographicsPanel({
 
         <div className="mt-7 flex items-end justify-between gap-3">
           <h3 className="text-[17px] font-medium leading-6 text-[#191919]">
-            Infographics
+            {locale === "zh" ? "信息图" : "Infographics"}
           </h3>
           <span className="text-[11px] tabular-nums text-[#A1A1AA]">
             {visibleItems.length}
@@ -1170,7 +1180,7 @@ function InfographicsPanel({
               aria-hidden
             />
             <p className="mt-2 text-[12px] font-medium text-[#52525B]">
-              No matching infographics
+              {useLocale() === "zh" ? "没有匹配的信息图" : "No matching infographics"}
             </p>
             <p className="mt-1 text-[11px] leading-4 text-[#A1A1AA]">
               Try a different name or keyword.
@@ -1764,7 +1774,7 @@ export const BlocksPanel = ({
             type="search"
             value={blockPrompt}
             onChange={(event) => setBlockPrompt(event.target.value)}
-            placeholder="Search Blocks..."
+            placeholder={useLocale() === "zh" ? "搜索组件…" : "Search Blocks..."}
             className="h-11 w-full appearance-none border-0 border-b border-[#E4E4E7] bg-transparent px-0 pr-8 text-[15px] font-normal text-[#191919] outline-none transition-colors placeholder:text-[#A1A1AA] focus:border-[#7A5AF8] [&::-webkit-search-cancel-button]:hidden"
           />
           {blockPrompt ? (

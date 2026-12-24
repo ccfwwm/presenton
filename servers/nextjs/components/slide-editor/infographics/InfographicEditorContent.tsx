@@ -2013,7 +2013,7 @@ function ItemCollectionEditor<T extends TimelineInfographicItem>({
                           </span>
                         </button>
                         <div className="mt-3">
-                          <LabeledField label="Icon color">
+                          <LabeledField label="图标颜色">
                             <DeferredColorInput
                               aria-label={`${capitalize(itemLabel)} ${index + 1} icon color`}
                               className="h-8 w-full rounded-lg border border-[#E6E6EA] bg-white p-1"

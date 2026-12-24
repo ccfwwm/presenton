@@ -71,15 +71,15 @@ type CropDragState =
   };
 
 const FIT_OPTIONS: Array<{ label: string; value: ImageFit }> = [
-  { label: "Fill", value: "cover" },
-  { label: "Contain", value: "contain" },
-  { label: "Stretch", value: "fill" },
+  { label: "填充", value: "cover" },
+  { label: "完整显示", value: "contain" },
+  { label: "拉伸", value: "fill" },
 ];
 
 const FIT_LABELS: Record<ImageFit, string> = {
-  contain: "Contain",
-  cover: "Fill",
-  fill: "Stretch",
+  contain: "完整显示",
+  cover: "填充",
+  fill: "拉伸",
 };
 
 const clampPercent = (value: number | null | undefined) =>
@@ -614,8 +614,8 @@ export function ImageToolbar({
 
         <button
           type="button"
-          title="Upload image"
-          aria-label="Upload image"
+          title="上传图片"
+          aria-label="上传图片"
           onClick={() => uploadInputRef.current?.click()}
           disabled={isUploadingImage}
           className="rounded-[2px] border-0 bg-transparent p-1 text-[#05070A] hover:bg-[#F4F3FF] disabled:cursor-wait disabled:opacity-50"
@@ -629,8 +629,8 @@ export function ImageToolbar({
 
         <button
           type="button"
-          title="Replace image"
-          aria-label="Replace image"
+          title="替换图片"
+          aria-label="替换图片"
           onClick={() => {
             setOpenPanel(null);
             setImagePickerOpen(true);
@@ -652,8 +652,8 @@ export function ImageToolbar({
         <div className="flex items-center gap-3">
           <button
             type="button"
-            title="Crop image"
-            aria-label="Crop image"
+            title="裁剪图片"
+            aria-label="裁剪图片"
             aria-pressed={openPanel === "crop"}
             onClick={() => togglePanel("crop")}
             className={cn(
@@ -666,8 +666,8 @@ export function ImageToolbar({
 
           <button
             type="button"
-            title="Flip horizontally"
-            aria-label="Flip horizontally"
+            title="水平翻转"
+            aria-label="水平翻转"
             aria-pressed={element.flip_h === true}
             onClick={() => update({ flip_h: !(element.flip_h ?? false) })}
             className={cn(
@@ -680,8 +680,8 @@ export function ImageToolbar({
 
           <button
             type="button"
-            title="Flip vertically"
-            aria-label="Flip vertically"
+            title="垂直翻转"
+            aria-label="垂直翻转"
             aria-pressed={element.flip_v === true}
             onClick={() => update({ flip_v: !(element.flip_v ?? false) })}
             className={cn(
@@ -710,7 +710,7 @@ export function ImageToolbar({
               <Panel className="w-[220px] p-3">
                 <label className="block text-[12px] font-medium text-[#4B5563]">
                   <span className="mb-2 flex items-center justify-between">
-                    <span>Border radius</span>
+                    <span>圆角</span>
                     <span className="font-medium text-[#191919]">
                       {formatRadiusValue(radiusDraft)}
                     </span>
@@ -1101,8 +1101,8 @@ function CropActions({
       </button>
       <button
         type="button"
-        title="Apply crop"
-        aria-label="Apply crop"
+        title="应用裁剪"
+        aria-label="应用裁剪"
         onClick={onDone}
         className="rounded-[6px] bg-[#111827] p-2 text-white hover:bg-[#0B1220]"
       >
@@ -1110,8 +1110,8 @@ function CropActions({
       </button>
       <button
         type="button"
-        title="Close crop controls"
-        aria-label="Close crop controls"
+        title="关闭裁剪工具"
+        aria-label="关闭裁剪工具"
         onClick={onClose}
         className="rounded-[6px] p-2 text-[#4B5563] hover:bg-[#F4F3FF] hover:text-[#191919]"
       >
