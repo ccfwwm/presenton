@@ -411,7 +411,9 @@
     "attachments": {
       "dropHere": "松开即可添加附件",
       "listAria": "已添加的附件",
-      "previewAria": "预览图片 {name}",
+      "previewAria": "预览附件 {name}",
+      "noPreview": "此文件暂时无法预览",
+      "tableExcerpt": "每张工作表最多预览前 30 行、12 列。上传时保留原文件。",
       "removeAria": "移除 {name}",
       "attachMore": "继续添加（{count}）",
       "attach": "上传文件",

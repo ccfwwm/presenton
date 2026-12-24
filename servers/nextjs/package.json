@@ -43,6 +43,7 @@
     "@tiptap/pm": "3.30.5",
     "@tiptap/react": "3.30.5",
     "@tiptap/starter-kit": "3.30.5",
+    "@zip.js/zip.js": "2.28.1",
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
@@ -57,6 +58,7 @@
     "next": "16.4.6",
     "next-intl": "^4.14.9",
     "next-themes": "^0.4.6",
+    "pdfjs-dist": "6.5.438",
     "prismjs": "^1.30.0",
     "react": "19.2.6",
     "react-colorful": "^5.6.1",
@@ -68,7 +70,8 @@
     "sonner": "^2.0.6",
     "tailwind-merge": "^2.5.3",
     "tailwindcss-animate": "^1.0.7",
-    "uuid": "^11.1.0"
+    "uuid": "^11.1.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@types/canvas-confetti": "^1.9.0",

@@ -58,7 +58,7 @@ export type PastedChatImage = {
   id: string;
   name: string;
   url: string;
-  file?: File;
+  file: File;
   extractedText?: string;
 };
 
@@ -68,6 +68,7 @@ export type ChatLink = {
 };
 
 export type ChatDocumentAttachment = {
+  file: File;
   id: string;
   name: string;
   filePath: string;

@@ -1958,6 +1958,7 @@ dependencies = [
     { name = "pdfplumber" },
     { name = "pillow" },
     { name = "psycopg", extra = ["binary"] },
+    { name = "python-calamine" },
     { name = "python-pptx" },
     { name = "sqlmodel" },
     { name = "webrouter" },
@@ -1996,6 +1997,7 @@ requires-dist = [
     { name = "pdfplumber", specifier = ">=0.11.7" },
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2.0" },
+    { name = "python-calamine", specifier = ">=0.11.0" },
     { name = "python-pptx", specifier = ">=1.0.2" },
     { name = "sqlmodel", specifier = ">=0.0.24" },
     { name = "webrouter", specifier = ">=0.17.0" },
@@ -2375,6 +2377,40 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/b1/51/a849f96e117386044471c8ec2bd6cfebacda285da9525c9106aeb28da671/pytest_cov-7.1.0.tar.gz", hash = "sha256:30674f2b5f6351aa09702a9c8c364f6a01c27aae0c1366ae8016160d1efc56b2", size = 55592, upload-time = "2026-03-21T20:11:16.284Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/9d/7a/d968e294073affff457b041c2be9868a40c1c71f4a35fcc1e45e5493067b/pytest_cov-7.1.0-py3-none-any.whl", hash = "sha256:a0461110b7865f9a271aa1b51e516c9a95de9d696734a2f71e3e78f46e1d4678", size = 22876, upload-time = "2026-03-21T20:11:14.438Z" },
+]
+
+[[package]]
+name = "python-calamine"
+version = "0.11.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/58/2a/6fc404cd31fb9e3c8180c6a39cb4b2c6243519c5e2acbb010b0084d28f6a/python_calamine-0.11.0.tar.gz", hash = "sha256:8524e9871f2e27aacc45b6ed08c50c995be3547268d1a29f5e463660dbe11db9", size = 219239, upload-time = "2026-12-17T18:50:09.937Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e2/53/cbb26a79b3cf899eb4716b85f15229f8ee407ab79ca1709098690ffec85c/python_calamine-0.11.0-cp311-cp311-macosx_10_12_x86_64.whl", hash = "sha256:1593c2036942e8f7999193dc37c0f24c190a774369665cb697710dabf27324bc", size = 1081434, upload-time = "2026-12-17T18:46:52.017Z" },
+    { url = "https://files.pythonhosted.org/packages/95/26/fee047e6830866dc3f29a4538d6ad86cc9942da0f645c518366adfae7f84/python_calamine-0.11.0-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:7dc16a6871718ce88e693e4a078e4f5d72e1c1e9919a4f6e151db49ff7563175", size = 1077406, upload-time = "2026-12-17T18:46:53.692Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/6c/fd74bcddba0e6983d5a3255d49a6419b2eeb5ff545d3389cdb7a401163f6/python_calamine-0.11.0-cp311-cp311-manylinux1_i686.manylinux_2_5_i686.whl", hash = "sha256:e42ef21db118f78373d3249a50020e9232b2132c776b9dea024c6bf69a85892f", size = 1251870, upload-time = "2026-12-17T18:46:55.159Z" },
+    { url = "https://files.pythonhosted.org/packages/54/a0/5d9eec274806daf8bda75100f29aa67b75f2a4f83c040412dd60769e6145/python_calamine-0.11.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:4fcbfb0e78a45f123d2ae3ee3eddfdad2428b7d68c3a838465df96c2f2f50ef1", size = 1153428, upload-time = "2026-12-17T18:46:56.79Z" },
+    { url = "https://files.pythonhosted.org/packages/27/32/4d26a8a024615693d3a175ee174d5279cff5f8a08cec1cbf068ccdb8aac2/python_calamine-0.11.0-cp311-cp311-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:448ec719e4e88d2363c18464ca49cc00ac7a80e6cbccfb926790e8201ece8b63", size = 1152633, upload-time = "2026-12-17T18:46:58.492Z" },
+    { url = "https://files.pythonhosted.org/packages/f6/2b/ad6829221d2541aa90de14801fb97df8f297955a8a96d3ba7ac160e3c3c7/python_calamine-0.11.0-cp311-cp311-manylinux2014_ppc64le.manylinux_2_17_ppc64le.whl", hash = "sha256:322749d3b3e3e4364bd006e81a174926acaedcbc698ea613fcddb293207fdbde", size = 1310999, upload-time = "2026-12-17T18:46:59.96Z" },
+    { url = "https://files.pythonhosted.org/packages/11/16/63cdbd3aa2768ae5aa7437d47f10a8b66e4d7cd99f0fa70d8d07d5f0ae4f/python_calamine-0.11.0-cp311-cp311-manylinux2014_s390x.manylinux_2_17_s390x.whl", hash = "sha256:03cd3cac159541390dc10a2f4039249aabc8c3bfad52a15cb536c69ec0116e58", size = 1244769, upload-time = "2026-12-17T18:47:01.55Z" },
+    { url = "https://files.pythonhosted.org/packages/e0/54/d6b45910d8c02028efe7ea564df3f59b155944d16e358f986e6d1171bd92/python_calamine-0.11.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:64eb26143db4c9c0606f7a1d23c915f99e113ddf59bea9fdd6a81df13d76391e", size = 1149285, upload-time = "2026-12-17T18:47:03.165Z" },
+    { url = "https://files.pythonhosted.org/packages/c5/c7/8f6c4caab6ee00c382d131338e27e1f9b5b194371a8dbf77b49b88241455/python_calamine-0.11.0-cp311-cp311-manylinux_2_31_riscv64.whl", hash = "sha256:0eabd67e7cb2b8d904484809c19639946516c95d2d3c1daedf04ca289f4e9939", size = 1179819, upload-time = "2026-12-17T18:47:04.588Z" },
+    { url = "https://files.pythonhosted.org/packages/b7/85/6ffee0e0cd8a43d98dae230d0b9f0f934492b29f60380e5c389557a837fd/python_calamine-0.11.0-cp311-cp311-musllinux_1_2_aarch64.whl", hash = "sha256:45438772cc945cd180b254e55e70fb614337eb51633e3e031d251f86d9407cb4", size = 1332643, upload-time = "2026-12-17T18:47:06.248Z" },
+    { url = "https://files.pythonhosted.org/packages/c5/1e/c0be3d651943fec3c8022c2e8cf2ab9656ca03475545e66bc5798d984514/python_calamine-0.11.0-cp311-cp311-musllinux_1_2_armv7l.whl", hash = "sha256:ff0314bc5d9eb2b00b95908741034891854aa3c4ae18f202bddef56da9545afe", size = 1427494, upload-time = "2026-12-17T18:47:07.705Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/30/d00270905e37960421163227074a73dfe82e7acb1b328bec6aa38ff0c212/python_calamine-0.11.0-cp311-cp311-musllinux_1_2_riscv64.whl", hash = "sha256:9ac485ee5f942ac234e344262cd6f87511c79a368ff951f8c64357b1f27e4a5d", size = 1354707, upload-time = "2026-12-17T18:47:09.077Z" },
+    { url = "https://files.pythonhosted.org/packages/96/86/ad29d03ac78eed164c70529b440f3dc887b7f3f27a81999788195e5f03b5/python_calamine-0.11.0-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:682e056c2e95344d7dd3fed943528acecc62145c86f5920dd9f28eb89720e384", size = 1363111, upload-time = "2026-12-17T18:47:10.568Z" },
+    { url = "https://files.pythonhosted.org/packages/a7/ac/9069e9aed1aeadc0748721bb5126a6acef725ba44c6f0a6c3eb8fe4281d6/python_calamine-0.11.0-cp311-cp311-win32.whl", hash = "sha256:325e63366c3303f73c5aa2cc371813f206c615c180019870a47f076c8279a0c3", size = 940345, upload-time = "2026-12-17T18:47:11.886Z" },
+    { url = "https://files.pythonhosted.org/packages/3b/54/db5d445a237e7b15bbd200a6d65756d7edaed0615d1a8ca34ecd48a70c1a/python_calamine-0.11.0-cp311-cp311-win_amd64.whl", hash = "sha256:3f7e790f9b40718a92995f68b74ef2ae3418f0f1ba559f9cc2d6a663637eba51", size = 976294, upload-time = "2026-12-17T18:47:13.255Z" },
+    { url = "https://files.pythonhosted.org/packages/4c/88/31778361861d83c4866acbbce88bdccaaefc2d128356d690e639c2619c2d/python_calamine-0.11.0-cp311-cp311-win_arm64.whl", hash = "sha256:96331b9b041c8b27f8f381f0b9daf112119826cfbff10cf784fbaf47da0eb62c", size = 948920, upload-time = "2026-12-17T18:47:14.833Z" },
+    { url = "https://files.pythonhosted.org/packages/80/cd/e7be68fd5bc79d2b1b9d8fb0d1abec4d784d30c129925cbb838731d04fe3/python_calamine-0.11.0-pp311-pypy311_pp73-macosx_10_12_x86_64.whl", hash = "sha256:d0f2698c1189426ab1b58c0f323304290c0bb05ef94d61d3bcdc4026b89e31f7", size = 1080991, upload-time = "2026-12-17T18:49:55.233Z" },
+    { url = "https://files.pythonhosted.org/packages/de/1a/e25ac019d491a2fe658b338977ec16b5bd9b808990d2218f98afe6783fdd/python_calamine-0.11.0-pp311-pypy311_pp73-macosx_11_0_arm64.whl", hash = "sha256:ae7d0db4e18dd221e76bb3a581598e93090dde0b0134c7520138297110ee8c86", size = 1075312, upload-time = "2026-12-17T18:49:56.794Z" },
+    { url = "https://files.pythonhosted.org/packages/14/97/df3023f1e8b00ff6db79cb26367b55dfd9ecc3f11ba37d2babe56ac18752/python_calamine-0.11.0-pp311-pypy311_pp73-manylinux1_i686.manylinux_2_5_i686.whl", hash = "sha256:17180907ee521182da56b63b888d4977cc9f39438e603c5d0d8924816cefca8e", size = 1239642, upload-time = "2026-12-17T18:49:58.096Z" },
+    { url = "https://files.pythonhosted.org/packages/20/4c/05a126cb5c2d5a87e6e14a3aef240b87dd9ba172c37ea2f1fe920296e6de/python_calamine-0.11.0-pp311-pypy311_pp73-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:1d10e3e863ad1588bfddf35b9344e51b3292a991c6bce62926a7669cee43f69a", size = 1154113, upload-time = "2026-12-17T18:49:59.491Z" },
+    { url = "https://files.pythonhosted.org/packages/9f/2f/9b9436e0eabf4a8800ffe97f7df0bedcae57e4972fb52c58d12160ac6b03/python_calamine-0.11.0-pp311-pypy311_pp73-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:690ce2e7598e3865771e4bc61e5fd344b4291743dc4ee9455d296f928be0742a", size = 1163178, upload-time = "2026-12-17T18:50:01.019Z" },
+    { url = "https://files.pythonhosted.org/packages/05/fa/0a9f34b766eb849f00c01bd26220da71d02f31c9ccd02e615432187a071e/python_calamine-0.11.0-pp311-pypy311_pp73-manylinux_2_31_riscv64.whl", hash = "sha256:fafc7c90c5f667919bc6932c78f7518d881312dc4da56ca1020c8d73859ac57e", size = 1180337, upload-time = "2026-12-17T18:50:02.4Z" },
+    { url = "https://files.pythonhosted.org/packages/15/a9/9269a95888c3b182eb838f8146396d856a1bc6ad233df9b4ee48cc870de3/python_calamine-0.11.0-pp311-pypy311_pp73-musllinux_1_2_aarch64.whl", hash = "sha256:3abe482be00bec7adf09fe165aff2ff8fd971527ca71c9c82d59986fbd471f2d", size = 1334011, upload-time = "2026-12-17T18:50:03.84Z" },
+    { url = "https://files.pythonhosted.org/packages/54/4f/ec6112d8196905abff3169d689c72a42176d891bc14a87f2f1ce6fd84387/python_calamine-0.11.0-pp311-pypy311_pp73-musllinux_1_2_armv7l.whl", hash = "sha256:d5f9b539569a0252e4f3f6d5e4574a57c242a8e0bcd78715e4264d1e76dfb09e", size = 1429459, upload-time = "2026-12-17T18:50:05.276Z" },
+    { url = "https://files.pythonhosted.org/packages/b1/87/f25f4faa8ece623813bbd0ed41705fb9e66b664c16ff3e7264a3e8db17ba/python_calamine-0.11.0-pp311-pypy311_pp73-musllinux_1_2_riscv64.whl", hash = "sha256:69f008ecc53e1dc11ebfb87f66214d1feb47b92a9cfa79fa759fc670f4b0807e", size = 1343293, upload-time = "2026-12-17T18:50:06.881Z" },
+    { url = "https://files.pythonhosted.org/packages/3a/1e/5ae7e796575fb6d4835d09bb46d3265cc0d3698d1cdc73a3dffec164237c/python_calamine-0.11.0-pp311-pypy311_pp73-musllinux_1_2_x86_64.whl", hash = "sha256:b6657d5fc0d8e61fb5bc858aed1313097550ec4a615e95e8839204ac6eb16a58", size = 1376786, upload-time = "2026-12-17T18:50:08.516Z" },
 ]
 
 [[package]]

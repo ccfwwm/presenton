@@ -405,7 +405,9 @@
     "attachments": {
       "dropHere": "Zum Anhängen loslassen",
       "listAria": "Angehängte Dateien",
-      "previewAria": "Bild {name} anzeigen",
+      "previewAria": "Anhang {name} anzeigen",
+      "noPreview": "Keine Vorschau verfügbar",
+      "tableExcerpt": "Vorschau mit bis zu 30 Zeilen und 12 Spalten je Blatt. Die Originaldatei wird hochgeladen.",
       "removeAria": "{name} entfernen",
       "attachMore": "Weitere Dateien anhängen ({count})",
       "attach": "Dateien anhängen",

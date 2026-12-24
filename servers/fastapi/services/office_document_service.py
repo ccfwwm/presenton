@@ -1,9 +1,13 @@
+import csv
+import io
 import os
 import re
 import zipfile
 import zlib
 from pathlib import Path
 from xml.etree import ElementTree
+
+from python_calamine import CalamineError, CalamineWorkbook, PasswordError, SheetTypeEnum, SheetVisibleEnum
 
 
 class OfficeDocumentError(Exception):
@@ -16,14 +20,13 @@ class _DamagedDocumentError(OfficeDocumentError):
 
 _DOCX_EXTENSIONS = {".docx", ".docm"}
 _PPTX_EXTENSIONS = {".pptx", ".pptm"}
-_XLSX_EXTENSIONS = {".xlsx", ".xlsm"}
-_ODF_EXTENSIONS = {".odt", ".odp", ".ods"}
+_WORKBOOK_EXTENSIONS = {".xlsx", ".xlsm", ".xls", ".ods"}
+_ODF_EXTENSIONS = {".odt", ".odp"}
 _TEXT_EXTENSIONS = {".csv", ".tsv"}
-_UNSUPPORTED_LEGACY_EXTENSIONS = {".doc", ".ppt", ".xls", ".rtf"}
+_UNSUPPORTED_LEGACY_EXTENSIONS = {".doc", ".ppt", ".rtf"}
 _LEGACY_FORMAT_HINTS = {
     ".doc": ("an old Word .doc file", ".docx"),
     ".ppt": ("an old PowerPoint .ppt file", ".pptx"),
-    ".xls": ("an old Excel .xls file", ".xlsx"),
     ".rtf": ("an RTF file", ".docx"),
 }
 _FILE_TYPE_LABELS = {
@@ -32,6 +35,7 @@ _FILE_TYPE_LABELS = {
     ".docm": "Word document",
     ".pptx": "PowerPoint presentation",
     ".pptm": "PowerPoint presentation",
+    ".xls": "Excel spreadsheet",
     ".xlsx": "Excel spreadsheet",
     ".xlsm": "Excel spreadsheet",
     ".odt": "OpenDocument text file",
@@ -120,65 +124,30 @@ def _extract_pptx(archive: zipfile.ZipFile) -> str:
     return "\n\n".join(slide for slide in slides if slide)
 
 
-def _extract_shared_strings(archive: zipfile.ZipFile) -> list[str]:
-    if "xl/sharedStrings.xml" not in archive.namelist():
-        return []
-    root = _read_xml(archive, "xl/sharedStrings.xml")
-    return [
-        " ".join(_text_nodes(item))
-        for item in root.iter()
-        if _local_name(item.tag) == "si"
-    ]
-
-
-def _extract_xlsx(archive: zipfile.ZipFile) -> str:
-    shared_strings = _extract_shared_strings(archive)
-    sheet_members = sorted(
-        (
-            name
-            for name in archive.namelist()
-            if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", name)
-        ),
-        key=_natural_key,
-    )
-    sheets: list[str] = []
-    for member in sheet_members:
-        root = _read_xml(archive, member)
-        rows: list[str] = []
-        for row in root.iter():
-            if _local_name(row.tag) != "row":
-                continue
-            values: list[str] = []
-            for cell in row:
-                if _local_name(cell.tag) != "c":
+def _extract_workbook(file_path: str) -> str:
+    sheets = []
+    try:
+        with CalamineWorkbook.from_path(file_path) as workbook:
+            for info in workbook.sheets_metadata:
+                if info.typ != SheetTypeEnum.WorkSheet or info.visible != SheetVisibleEnum.Visible:
                     continue
-                cell_type = cell.attrib.get("t")
-                if cell_type == "inlineStr":
-                    value = " ".join(_text_nodes(cell))
-                else:
-                    raw_value = next(
-                        (
-                            (element.text or "").strip()
-                            for element in cell
-                            if _local_name(element.tag) == "v"
-                        ),
-                        "",
-                    )
-                    if cell_type == "s" and raw_value.isdigit():
-                        index = int(raw_value)
-                        value = (
-                            shared_strings[index]
-                            if index < len(shared_strings)
-                            else raw_value
-                        )
-                    else:
-                        value = raw_value
-                if value:
-                    values.append(value)
-            if values:
-                rows.append("\t".join(values))
-        if rows:
-            sheets.append("\n".join(rows))
+                sheet = workbook.get_sheet_by_name(info.name)
+                if not sheet.height:
+                    continue
+                output = io.StringIO()
+                writer = csv.writer(output, delimiter="\t", lineterminator="\n")
+                for row in sheet.iter_rows():
+                    if any(value != "" for value in row):
+                        writer.writerow(row)
+                if output.tell():
+                    body = output.getvalue().rstrip("\n")
+                    sheets.append(f"## {info.name}\n{body}")
+    except PasswordError as exc:
+        raise OfficeDocumentError(f"{Path(file_path).name} 已加密，请解除密码后上传。") from exc
+    except CalamineError as exc:
+        raise OfficeDocumentError(unreadable_document_message(file_path)) from exc
+    if not sheets:
+        raise OfficeDocumentError(f"{Path(file_path).name} 没有可读取的可见工作表。")
     return "\n\n".join(sheets)
 
 
@@ -195,8 +164,19 @@ def _extract_odf(archive: zipfile.ZipFile) -> str:
 def extract_office_document_text(file_path: str) -> str:
     extension = Path(file_path).suffix.lower()
     if extension in _TEXT_EXTENSIONS:
-        with open(file_path, "r", encoding="utf-8", errors="replace") as file:
-            return file.read()
+        data = Path(file_path).read_bytes()
+        try:
+            if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+                return data.decode("utf-16")
+            try:
+                return data.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                return data.decode("gb18030")
+        except UnicodeDecodeError as exc:
+            raise OfficeDocumentError(f"{Path(file_path).name} 请另存为 UTF-8 后上传。") from exc
+
+    if extension in _WORKBOOK_EXTENSIONS:
+        return _extract_workbook(file_path)
 
     if extension in _UNSUPPORTED_LEGACY_EXTENSIONS:
         description, modern_extension = _LEGACY_FORMAT_HINTS[extension]
@@ -211,8 +191,6 @@ def extract_office_document_text(file_path: str) -> str:
                 return _extract_docx(archive)
             if extension in _PPTX_EXTENSIONS:
                 return _extract_pptx(archive)
-            if extension in _XLSX_EXTENSIONS:
-                return _extract_xlsx(archive)
             if extension in _ODF_EXTENSIONS:
                 return _extract_odf(archive)
     except (_DamagedDocumentError, *_DAMAGED_ARCHIVE_ERRORS) as exc:

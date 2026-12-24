@@ -1,4 +1,5 @@
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -26,6 +27,21 @@ def test_extracts_pptx_slide_text_in_slide_order(tmp_path):
     )
 
     assert extract_office_document_text(str(path)) == "One\n\nTwo\n\nTen"
+
+
+@pytest.mark.parametrize("encoding", ["utf-8-sig", "gb18030", "utf-16"])
+def test_chinese_csv_keeps_empty_columns_and_leading_zeros(tmp_path, encoding):
+    path = tmp_path / "收入.csv"
+    table = '地区,备注,编号\n"苏州,江苏",,0010'
+    path.write_bytes(table.encode(encoding))
+    assert extract_office_document_text(str(path)) == table
+
+
+def test_workbook_includes_sheet_name_and_column_order():
+    path = Path(__file__).resolve().parents[4] / "qa-assist/fixtures/docs/tarnbrook.xlsx"
+    text = extract_office_document_text(str(path))
+    assert text.startswith("## Shipments\nCompany\tYear\tBikes shipped\n")
+    assert "Tarnbrook Cycles\t2024\t5900" in text
 
 
 def test_extracts_docx_paragraphs(tmp_path):

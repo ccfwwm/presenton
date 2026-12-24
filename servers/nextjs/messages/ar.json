@@ -401,7 +401,9 @@
     "attachments": {
       "dropHere": "أفلت الملفات لإرفاقها",
       "listAria": "الملفات المرفقة",
-      "previewAria": "معاينة الصورة {name}",
+      "previewAria": "معاينة المرفق {name}",
+      "noPreview": "المعاينة غير متاحة",
+      "tableExcerpt": "تُعرض أول 30 صفًا و12 عمودًا لكل ورقة. يُرفع الملف الأصلي.",
       "removeAria": "إزالة {name}",
       "attachMore": "إرفاق المزيد ({count})",
       "attach": "إرفاق ملفات",

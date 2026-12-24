@@ -402,7 +402,9 @@
     "attachments": {
       "dropHere": "Drop to attach files",
       "listAria": "Attached files",
-      "previewAria": "Preview image {name}",
+      "previewAria": "Preview attachment {name}",
+      "noPreview": "No preview available",
+      "tableExcerpt": "Preview shows up to 30 rows and 12 columns per sheet. The original file is uploaded.",
       "removeAria": "Remove {name}",
       "attachMore": "Attach more ({count})",
       "attach": "Attach files",

@@ -2,11 +2,11 @@
 
 import Image from "next/image";
 
-import { useEffect, useMemo, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type ReactNode } from "react";
-import { File as FileIcon, FileUp, X, ZoomIn } from "lucide-react";
+import { useMemo, useState, type ChangeEvent, type ClipboardEvent, type DragEvent, type ReactNode } from "react";
+import { FileUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import AttachmentTile from "./AttachmentTile";
 import { notify } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 
@@ -22,92 +22,6 @@ interface SupportingDocProps {
 }
 
 const MAX_SUPPORTED_FILES = 8;
-
-function AttachmentItem({ file, name, disabled, onRemove }: {
-  file: File;
-  name: string;
-  disabled: boolean;
-  onRemove: () => void;
-}) {
-  const t = useTranslations("upload.attachments");
-  const [preview, setPreview] = useState<string>();
-
-  useEffect(() => {
-    if (getFileCategory(file) !== "image") return;
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-
-  return (
-    <li
-      data-testid="attached-file-item"
-      className={preview
-        ? "relative h-[72px] w-[72px] shrink-0"
-        : "inline-flex h-[30px] max-w-full items-center gap-2 rounded-md border border-[#EDEEEF] bg-[#F6F6F9] px-2 font-manrope text-[11px] text-[#333333]"}
-    >
-      {preview ? (
-        <Dialog>
-          <DialogTrigger asChild>
-            <button
-              type="button"
-              title={name}
-              aria-label={t("previewAria", { name })}
-              className="group relative block h-full w-full cursor-zoom-in overflow-hidden rounded-xl border border-black/10 bg-zinc-100 focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-white/15 dark:bg-zinc-800"
-            >
-              <span className="sr-only">{name}</span>
-              <img
-                src={preview}
-                alt=""
-                draggable={false}
-                onError={() => setPreview(undefined)}
-                className="h-full w-full object-cover"
-              />
-              <span className="absolute inset-0 grid place-items-center bg-black/30 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                <ZoomIn className="h-5 w-5" aria-hidden="true" />
-              </span>
-            </button>
-          </DialogTrigger>
-          <DialogContent
-            aria-describedby={undefined}
-            overlayClassName="bg-black/70"
-            className="flex w-max min-w-[min(16rem,92vw)] max-w-[92vw] flex-col gap-0 overflow-hidden rounded-xl border-0 bg-white p-0 text-zinc-900 dark:text-zinc-100 sm:rounded-xl"
-          >
-            <DialogTitle className="absolute inset-x-4 top-3 truncate pe-8 text-sm leading-6" title={name}>
-              {name}
-            </DialogTitle>
-            <img
-              src={preview}
-              alt={name}
-              draggable={false}
-              className="mt-12 max-h-[calc(90dvh-3rem)] max-w-full self-center object-contain"
-            />
-          </DialogContent>
-        </Dialog>
-      ) : (
-        <>
-          <FileIcon className="h-3.5 w-3.5 shrink-0 text-[#7A5AF8]" />
-          <span className="max-w-[180px] truncate" title={name}>{name}</span>
-        </>
-      )}
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={onRemove}
-        aria-label={t("removeAria", { name })}
-        data-testid="remove-file-button"
-        className={cn(
-          "rounded-full focus-visible:ring-2 focus-visible:ring-violet-500",
-          preview
-            ? "absolute end-1 top-1 grid h-5 w-5 place-items-center bg-black/65 text-white hover:bg-black/90"
-            : "text-[#777777] hover:bg-[#E6E6E9] hover:text-[#191919] dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-white",
-        )}
-      >
-        <X className="h-3.5 w-3.5" />
-      </button>
-    </li>
-  );
-}
 
 export default function SupportingDoc({
   children,
@@ -218,13 +132,14 @@ export default function SupportingDoc({
           aria-label={t("listAria")}
         >
           {files.map((file, index) => (
-            <AttachmentItem
-              key={`${file.name}-${file.size}`}
-              file={file}
-              name={displayFiles[index].name}
-              disabled={disabled}
-              onRemove={() => onFilesChange(files.filter((_, fileIndex) => fileIndex !== index))}
-            />
+            <li key={`${file.name}-${file.size}`} data-testid="attached-file-item" className="max-w-full">
+              <AttachmentTile
+                file={file}
+                name={displayFiles[index].name}
+                disabled={disabled}
+                onRemove={() => onFilesChange(files.filter((_, fileIndex) => fileIndex !== index))}
+              />
+            </li>
           ))}
         </ul>
       )}

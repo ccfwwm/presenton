@@ -5,9 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   Ellipsis,
-  FileText,
   History,
-  Image as ImageIcon,
   Link as LinkIcon,
   Loader2,
   Plus,
@@ -37,6 +35,7 @@ import { ImagesApi } from "../../services/api/images";
 import { ApiResponseError } from "../../services/api/api-error-handler";
 import { PresentationGenerationApi } from "../../services/api/presentation-generation";
 import { CHAT_ATTACHMENT_ACCEPT, readFiles, withUniqueFilenames } from "../../upload/utils/attachments";
+import AttachmentTile from "../../upload/components/AttachmentTile";
 import type {
   ChatConversationSummary,
   ChatHistoryMessage,
@@ -1536,6 +1535,7 @@ const Chat = ({
               id: createMessageId(),
               name: file.name || `Document ${index + 1}`,
               filePath,
+              file,
               mimeType: file.type || undefined,
             },
           ];
@@ -2226,6 +2226,22 @@ const Chat = ({
     void processTemplateV2Files(files, "drop");
   };
 
+  const attachmentTiles = (
+    <>
+      {pastedImages.map((image) => (
+        <AttachmentTile
+          key={image.id} file={image.file} name={image.name} disabled={chatInputDisabled}
+          onRemove={() => setPastedImages((items) => items.filter((item) => item.id !== image.id))}
+        />
+      ))}
+      {attachedDocuments.map((document) => (
+        <AttachmentTile
+          key={document.id} file={document.file} name={document.name} disabled={chatInputDisabled}
+          onRemove={() => setAttachedDocuments((items) => items.filter((item) => item.id !== document.id))}
+        />
+      ))}
+    </>
+  );
   const isOutlineVariant = variant === "outline";
   const isTemplateV2Variant = variant === "template-v2";
   const usesEditorLayout = !isOutlineVariant || useEditorLayout;
@@ -2580,46 +2596,7 @@ const Chat = ({
                       </button>
                     </span>
                   ))}
-                  {pastedImages.map((image) => (
-                    <span
-                      key={image.id}
-                      className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-[8px] border border-[#EDEEEF] bg-[#F9FAFB] px-2 py-1 text-[10px] font-medium text-[#344054]"
-                    >
-                      <ImageIcon className="h-3 w-3 shrink-0" />
-                      <span className="truncate">{image.name}</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPastedImages((previous) =>
-                            previous.filter((item) => item.id !== image.id),
-                          )
-                        }
-                        aria-label={t("removeImage")}
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ))}
-                  {attachedDocuments.map((document) => (
-                    <span
-                      key={document.id}
-                      className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-[8px] border border-[#EDEEEF] bg-[#F9FAFB] px-2 py-1 text-[10px] font-medium text-[#344054]"
-                    >
-                      <FileText className="h-3 w-3 shrink-0" />
-                      <span className="truncate">{document.name}</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAttachedDocuments((previous) =>
-                            previous.filter((item) => item.id !== document.id),
-                          )
-                        }
-                        aria-label={t("removeDocument")}
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ))}
+                  {attachmentTiles}
                   {isUploadingPastedImage && (
                     <span className="inline-flex items-center gap-1 text-[10px] text-[#808080]">
                       <Loader2 className="h-3 w-3 animate-spin" /> Processing
@@ -3152,50 +3129,7 @@ const Chat = ({
                   </button>
                 </span>
               ))}
-              {pastedImages.map((image) => (
-                <span
-                  key={image.id}
-                  className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-[8px] border border-[#EDEEEF] bg-[#F9FAFB] px-2 py-1 text-xs font-medium text-[#344054]"
-                >
-                  <ImageIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{image.name}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setPastedImages((previous) =>
-                        previous.filter((item) => item.id !== image.id)
-                      )
-                    }
-                    className="rounded-full p-0.5 text-[#667085] transition-colors hover:bg-[#E4E7EC]"
-                    aria-label={t("removeImage")}
-                    title={t("removeImage")}
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-              {attachedDocuments.map((document) => (
-                <span
-                  key={document.id}
-                  className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-[8px] border border-[#EDEEEF] bg-[#F9FAFB] px-2 py-1 text-xs font-medium text-[#344054]"
-                >
-                  <FileText className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{document.name}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAttachedDocuments((previous) =>
-                        previous.filter((item) => item.id !== document.id)
-                      )
-                    }
-                    className="rounded-full p-0.5 text-[#667085] transition-colors hover:bg-[#E4E7EC]"
-                    aria-label={t("removeDocument")}
-                    title={t("removeDocument")}
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
+              {attachmentTiles}
               {isUploadingPastedImage && (
                 <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#EDEEEF] bg-[#F9FAFB] px-2 py-1 text-xs font-medium text-[#667085]">
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
