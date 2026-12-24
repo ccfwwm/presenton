@@ -141,7 +141,8 @@ class PresentationChatService:
         for round_index in range(MAX_TOOL_ROUNDS):
             completion_chunk: Any | None = None
             round_content_chunks: list[str] = []
-            thinking_chunks: list[str] = []
+            reported_thinking = False
+            reported_tool = False
 
             async for event in self._generate_budgeted(
                 client=client, model=model, messages=messages,
@@ -153,21 +154,14 @@ class PresentationChatService:
                     if chunk:
                         round_content_chunks.append(chunk)
                         yield "chunk", chunk
-                elif event_type == "thinking":
-                    thinking_text = self._event_text(event)
-                    if thinking_text:
-                        thinking_chunks.append(thinking_text)
+                elif event_type == "thinking" and not reported_thinking:
+                    reported_thinking = True
+                    yield "status", "Thinking"
+                elif event_type == "tool" and not reported_tool:
+                    reported_tool = True
+                    yield "status", "Preparing changes"
                 elif event_type == "completion":
                     completion_chunk = event
-
-            thinking_summary = self._summarize_model_note(thinking_chunks)
-            if thinking_summary:
-                yield "trace", {
-                    "kind": "model_note",
-                    "round": round_index + 1,
-                    "status": "info",
-                    "message": thinking_summary,
-                }
 
             completion_tool_calls = list(
                 getattr(completion_chunk, "tool_calls", []) or []
@@ -185,6 +179,7 @@ class PresentationChatService:
                     messages,
                     content=getattr(completion_chunk, "content", None),
                     tool_calls=completion_tool_calls,
+                    thinking=getattr(completion_chunk, "thinking", None),
                 )
 
                 last_tool_results = []
@@ -209,11 +204,13 @@ class PresentationChatService:
                         tool_name=tool_call.name,
                         tool_result=tool_result,
                     )
+                    result = tool_result.get("result")
+                    saved = not isinstance(result, dict) or result.get("saved") is not False
                     complete_trace: dict[str, Any] = {
                         "kind": "tool_call",
                         "round": round_index + 1,
                         "tool": tool_call.name,
-                        "status": "success" if tool_result.get("ok") else "error",
+                        "status": "success" if tool_result.get("ok") and saved else "error",
                         "message": self._summarize_tool_result(
                             tool_call.name, tool_result
                         ),
@@ -399,6 +396,7 @@ class PresentationChatService:
                 messages,
                 content=getattr(response, "content", None),
                 tool_calls=list(response.tool_calls),
+                thinking=getattr(response, "thinking", None),
             )
 
             last_tool_results = []
@@ -456,6 +454,15 @@ class PresentationChatService:
                 raise HTTPException(status_code=422, detail=CONTEXT_ERROR_DETAIL)
             previous = prepared
             kwargs = get_generate_kwargs(model=model, tools=tools, stream=stream, client=client, **prepared)
+            env = getattr(client, "_presenton_environment", {})
+            if env.get("SUB2API_USER_GATEWAY"):
+                extra = dict(kwargs.get("extra_body") or {})
+                if model.startswith("gpt-"):
+                    extra["prompt_cache_key"] = f"ppt-{self._presentation_id}"
+                if tools and env.get("LLM") == "anthropic" and self._presentation_type == "smart":
+                    extra["tool_choice"] = {"type": "auto", "disable_parallel_tool_use": True}
+                if extra:
+                    kwargs["extra_body"] = extra
             emitted = False
             try:
                 if stream:
@@ -487,38 +494,23 @@ class PresentationChatService:
                 raise handle_llm_client_exceptions(exc)
 
     @staticmethod
-    def _summarize_model_note(chunks: list[str]) -> str:
-        text = "".join(chunks).strip()
-        if not text or text in {"{}", "[]"}:
-            return ""
-
-        compact = " ".join(text.split())
-        if compact.lower() in {"start", "end"}:
-            return ""
-        if len(compact) > 600:
-            return f"{compact[:600].rstrip()}..."
-        return compact
-
-    @staticmethod
-    def _event_text(event: Any) -> str:
-        for attr in ("chunk", "delta", "text", "content"):
-            value = getattr(event, attr, None)
-            if isinstance(value, str):
-                return value
-        return ""
-
-    @staticmethod
     def _append_sanitized_assistant_tool_turn(
         messages: list[Message],
         *,
         content: Any,
         tool_calls: list[AssistantToolCall],
+        thinking: list[Any] | None = None,
     ) -> list[Message]:
         response_text = extract_text(content)
+        # Claude verifies the original signed blocks across tool calls. Keep them
+        # only for this operation, never in persisted chat history.
+        signed = [item for item in thinking or [] if getattr(item, "provider", None) == "anthropic"
+                  and (item.signature or item.redacted_content)]
         return [
             *messages,
             AssistantMessage(
                 content=[response_text] if response_text else None,
+                thinking=signed or None,
                 tool_calls=list(tool_calls),
             ),
         ]

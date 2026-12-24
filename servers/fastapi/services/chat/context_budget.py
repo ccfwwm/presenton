@@ -178,6 +178,18 @@ class ChatContextBudget:
     def from_client(cls, client: Any, model: str) -> "ChatContextBudget":
         prepared = client.prepare_generation(model=model, tools_requested=True)
         captured = getattr(client, "__dict__", {})
+        env = captured.get("_presenton_environment", {})
+        output_limit = prepared.max_output_tokens
+        # Unknown gateway aliases otherwise fall back to 32K context / 8K output.
+        # Use the gateway's published windows and the SDK's balanced output size.
+        gateway_window = None
+        if env.get("SUB2API_USER_GATEWAY"):
+            if re.fullmatch(r"claude-(opus|sonnet)-5-[56]", model):
+                gateway_window = 1_000_000
+            elif re.fullmatch(r"gpt-6\.(1-(sol|terra)|2-(astra|sol)|3-astra)", model):
+                gateway_window = 922_000
+            if gateway_window and not env.get("LLM_MAX_OUTPUT_TOKENS") and env.get("LLM_GENERATION_PROFILE", "balanced") == "balanced":
+                output_limit = 32_768
         override = (captured["_presenton_context_window_override"] or "") if "_presenton_context_window_override" in captured else os.environ.get("LLM_CONTEXT_WINDOW", "")
         override = override.strip()
         if override:
@@ -192,12 +204,12 @@ class ChatContextBudget:
             # unrelated 4,000-token unknown-model fallback. Deployments can
             # override nominal model metadata; errors can lower it this turn.
             metadata = captured.get("_presenton_model_metadata")
-            window = getattr(metadata, "context_window", None) or get_context_window(model, provider=getattr(client, "PROVIDER_NAME", None), default=32768)
+            window = getattr(metadata, "context_window", None) or gateway_window or get_context_window(model, provider=getattr(client, "PROVIDER_NAME", None), default=32768)
         reasoning = prepared.reasoning.budget_tokens or 0
         minimum = max(min(1024, prepared.max_output_tokens), reasoning + 512 if reasoning else 0)
         if minimum > prepared.max_output_tokens:
             raise HTTPException(status_code=400, detail="Max output tokens must leave room for an answer after the configured reasoning token budget.")
-        return cls(window, prepared.max_output_tokens, minimum)
+        return cls(window, output_limit, minimum)
 
     def prepare(self, messages: list[Message], tools: list[Any] | None) -> dict[str, Any]:
         working = list(messages)

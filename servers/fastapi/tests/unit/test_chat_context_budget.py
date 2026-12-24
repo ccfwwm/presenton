@@ -55,6 +55,53 @@ def test_budget_compacts_old_turns_without_changing_source_history():
     assert [message.model_dump() for message in messages] == original
 
 
+@pytest.mark.parametrize("provider,model,window", [
+    ("anthropic", "claude-opus-5-6", 1_000_000),
+    ("litellm", "gpt-6.3-astra", 922_000),
+])
+def test_gateway_chat_keeps_multi_page_prefix_and_uses_scoped_cache(monkeypatch, provider, model, window):
+    from services.configured_llm import resolve_configured_llm
+    from services.sub2api import GatewayConfig
+    from utils.get_env import use_environment_snapshot
+
+    origin = "https://gateway.example.test"
+    config = GatewayConfig(origin + "/v1", "test-scoped", model, None, None, provider, reasoning_effort="low")
+    with use_environment_snapshot({"SUB2API_ORIGIN": origin, **config.environment()}):
+        client = resolve_configured_llm().client
+    budget = ChatContextBudget.from_client(client, model)
+    assert budget.context_window == window
+    messages = _messages() + [
+        AssistantMessage(tool_calls=[_call("read", '{"index":0}')]),
+        ToolResponseMessage(id="read", content=["<section>" + "a" * 90000 + "</section>"]),
+    ]
+    tools = [Tool(name="getSlideAtIndex", description="Read", input_schema={"type": "object"})]
+    service = PresentationChatService.__new__(PresentationChatService)
+    service._presentation_type = "smart"
+    service._presentation_id = uuid.uuid4()
+    requests = []
+
+    async def stream(client, **kwargs):
+        requests.append(kwargs)
+        yield _completion()
+
+    monkeypatch.setattr("services.chat.service.stream_generate_events", stream)
+    async def run():
+        async for _ in service._generate_budgeted(client=client, model=model, messages=messages,
+                                                  tools=tools, budget=budget, stream=True):
+            pass
+    asyncio.run(run())
+    assert requests[0]["max_tokens"] == 32768
+    assert requests[0]["messages"] == messages
+    body = requests[0]["extra_body"]
+    if provider == "anthropic":
+        assert body["cache_control"] == {"type": "ephemeral"}
+        assert body["tool_choice"] == {"type": "auto", "disable_parallel_tool_use": True}
+    else:
+        assert body["prompt_cache_key"] == f"ppt-{service._presentation_id}"
+    client._presenton_context_window_override = "65536"
+    assert ChatContextBudget.from_client(client, model).context_window == 65536
+
+
 def test_budget_summarizes_whole_old_tool_exchanges_and_keeps_latest_target():
     messages = _messages() + [
         AssistantMessage(tool_calls=[_call(arguments=json.dumps({"element": "x" * 20000}))]),

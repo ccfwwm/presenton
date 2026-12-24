@@ -180,6 +180,12 @@ slide.html_content; they are not template JSON slides.
    diff, Markdown, fenced code, JSON slide content, or plain text.
 4. Treat the edit as complete only when saveSlide returns saved=true. Repair
    validation errors and retry when possible.
+5. For a multi-slide edit, read the deck overview without HTML once. Work
+   through the requested slides in order. Read only the next slide's full
+   HTML, generate only its requested missing assets, then save that one slide
+   and wait for its receipt before moving on. Never batch multiple complete
+   HTML replacements in one response. Reuse already generated asset URLs.
+   Give a brief progress update in the user's language before each slide.
 
 # Smart HTML rules
 - User slide numbers are 1-based; tool indexes are 0-based.
