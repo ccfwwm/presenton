@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 
 import httpx
 from fastapi import HTTPException
+from llmai import get_model_capabilities
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -154,10 +155,12 @@ class GatewayConfig:
     image_key: str | None = field(repr=False)
     provider: str = "litellm"
     image_protocol: str | None = None
+    reasoning_effort: str = "default"
 
     def public_config(self) -> dict:
         config = {
             "LLM": self.provider,
+            "LLM_REASONING_EFFORT": self.reasoning_effort,
             f"{self.provider.upper()}_MODEL": self.model,
             "DISABLE_IMAGE_GENERATION": not self.image_model,
             "IMAGE_PROVIDER": None,
@@ -175,6 +178,14 @@ class GatewayConfig:
         config = {k: str(v) for k, v in self.public_config().items() if v is not None}
         config.update({
             "SUB2API_USER_GATEWAY": "1",
+            # Leave automatic generation to the existing smart/standard mode.
+            "LLM_REASONING_EFFORT": "" if self.reasoning_effort == "default" else self.reasoning_effort,
+            "LLM_REASONING_MODE": "" if self.reasoning_effort == "default" else (
+                "disabled" if self.reasoning_effort == "none" else "enabled"
+            ),
+            "LLM_REASONING_BUDGET_TOKENS": "",
+            "DISABLE_THINKING": "false",
+            "EXTENDED_REASONING": "false",
             f"{self.provider.upper()}_API_KEY": self.api_key,
             "DISABLE_IMAGE_GENERATION": "false" if self.image_model else "true",
         })
@@ -207,6 +218,32 @@ def _route(platform: str, name: str) -> tuple[str, str] | None:
     ):
         return "text", "litellm"
     return None
+
+
+def reasoning_levels(protocol: str, model: str) -> list[str]:
+    name = model.casefold()
+    if protocol == "anthropic" and re.match(r"^claude-(?:opus|sonnet|haiku|mythos|fable)-5(?:[.-]|$)", name):
+        return ["low", "medium", "high", "xhigh", "max"]
+    if protocol == "google" and name in {"gemini-4-carbon", "gemini-4-argon"}:
+        return ["low", "medium", "high"] if name.endswith("carbon") else ["low", "high"]
+    provider = protocol
+    if protocol == "litellm":
+        # Sub2API supports newer Astra/Sol models than the bundled catalog.
+        if re.fullmatch(r"gpt-6\.(?:3-astra|2-(?:astra|sol))(?:-\d{4}-\d{2}-\d{2})?", name):
+            return ["low", "medium", "high", "xhigh", "max"]
+        provider = "deepseek" if name.startswith("deepseek-") else "openai"
+    caps = get_model_capabilities(name, provider=provider)
+    if not caps.reasoning.supported:
+        return []
+    levels = list(caps.reasoning_levels.value or [])
+    if caps.reasoning_levels.source == "inferred":
+        # llmai converts these to token budgets on older Gemini and Claude models.
+        levels = ["low", "medium", "high"]
+    if provider == "google" and "minimal" in levels:
+        levels.remove("minimal")  # This SDK encodes both minimal and low as LOW.
+    if "none" not in levels and any(option.get("type") == "toggle" for option in caps.raw.get("reasoning_options", [])):
+        levels.insert(0, "none")
+    return levels
 
 
 async def model_catalog(grant: str, group_ids: set[str] | None = None) -> list[dict]:
@@ -245,6 +282,7 @@ async def model_catalog(grant: str, group_ids: set[str] | None = None) -> list[d
                 "image_price_1k": group.get("image_price_1k"),
                 "id": model, "name": item.get("name") or model,
                 "capability": capability, "protocol": protocol,
+                "reasoning_levels": reasoning_levels(protocol, model) if capability == "text" else [],
             })
     return catalog
 
@@ -256,13 +294,25 @@ def default_model_preferences(catalog: list[dict]) -> dict:
     text = text or next(iter(text_models), None)
     image = next((item for item in image_models if item["protocol"] == "images" and item.get("image_price_1k") == 0.04 and item.get("image_rate_multiplier") in (None, 1)), None)
     image = image or next(iter(image_models), None)
-    return {"text_group_id": text["group_id"] if text else "", "text_model": text["id"] if text else "", "image_group_id": image["group_id"] if image else "", "image_model": image["id"] if image else ""}
+    return {
+        "text_group_id": text["group_id"] if text else "", "text_model": text["id"] if text else "",
+        "image_group_id": image["group_id"] if image else "", "image_model": image["id"] if image else "",
+        "reasoning_effort": "default",
+    }
 
 
 def selected_model(catalog: list[dict], choices: dict, kind: str) -> dict | None:
     return next((item for item in catalog if item["capability"] == kind
                  and item["group_id"] == str(choices.get(f"{kind}_group_id"))
                  and item["id"] == choices.get(f"{kind}_model")), None)
+
+
+def effective_preferences(catalog: list[dict], preferences: dict) -> dict:
+    choices = {**default_model_preferences(catalog), **preferences}
+    text = selected_model(catalog, choices, "text")
+    if not text or choices["reasoning_effort"] not in text["reasoning_levels"]:
+        choices["reasoning_effort"] = "default"
+    return choices
 
 
 async def preference_catalog(grant: str, preferences: dict) -> list[dict]:
@@ -276,7 +326,7 @@ async def preference_catalog(grant: str, preferences: dict) -> list[dict]:
 async def gateway(grant: str, preferences: dict | None = None) -> GatewayConfig:
     preferences = preferences or {}
     catalog = await preference_catalog(grant, preferences)
-    choices = {**default_model_preferences(catalog), **preferences}
+    choices = effective_preferences(catalog, preferences)
     text_choice = selected_model(catalog, choices, "text")
     image_choice = selected_model(catalog, choices, "image")
     if not text_choice:
@@ -284,10 +334,13 @@ async def gateway(grant: str, preferences: dict | None = None) -> GatewayConfig:
     if not image_choice and (choices.get("image_group_id") or choices.get("image_model")):
         raise HTTPException(status_code=403, detail="当前分组未授权所选生图模型，请重新选择可用模型")
 
-    return await resolve_gateway(grant, text_choice, image_choice)
+    return await resolve_gateway(grant, text_choice, image_choice, choices["reasoning_effort"])
 
 
-async def resolve_gateway(grant: str, text_choice: dict, image_choice: dict | None) -> GatewayConfig:
+async def resolve_gateway(grant: str, text_choice: dict, image_choice: dict | None, effort: str) -> GatewayConfig:
+    if effort != "default" and effort not in text_choice["reasoning_levels"]:
+        raise HTTPException(status_code=400, detail="当前对话模型不支持所选思考档位")
+
     async def key(gid: str) -> str:
         payload = await _request("POST", f"/api/v1/creative-studio/groups/{gid}/key?create=1", grant=grant)
         if not payload or not payload.get("key"):
@@ -302,4 +355,5 @@ async def resolve_gateway(grant: str, text_choice: dict, image_choice: dict | No
         f"{origin()}/v1", text_key, text_choice["id"],
         image_choice["id"] if image_choice else None, image_key,
         text_choice["protocol"], image_choice["protocol"] if image_choice else None,
+        reasoning_effort=effort,
     )

@@ -426,6 +426,22 @@ def _get_llm_config(*, use_openai_responses_api: bool = False) -> ClientConfig:
 def get_llm_config(*, use_openai_responses_api: bool = False) -> ClientConfig:
     config = _get_llm_config(use_openai_responses_api=use_openai_responses_api)
     config.generation = get_generation_defaults()
+    env = current_environment()
+    if env.get("SUB2API_USER_GATEWAY"):
+        # Only the granted catalog should determine model capabilities.
+        config.generation.discover_capabilities = False
+        if isinstance(config, LiteLLMClientConfig) and env.get("LITELLM_MODEL", "").startswith("gpt-"):
+            from api.v1.auth.context import get_current_owner_id
+            owner = get_current_owner_id()
+            if owner:
+                config.extra_kwargs["prompt_cache_key"] = f"ppt-{owner}"
+    if (env.get("SUB2API_USER_GATEWAY") and isinstance(config, LiteLLMClientConfig)
+            and env.get("LITELLM_MODEL", "").casefold().startswith("deepseek-") and env.get("LLM_REASONING_EFFORT")):
+        # DeepSeek uses a separate switch. "none" is not a valid effort on this wire.
+        disabled = env["LLM_REASONING_EFFORT"] == "none"
+        config.extra_kwargs["thinking"] = {"type": "disabled" if disabled else "enabled"}
+        if disabled:
+            config.generation.reasoning = ReasoningConfig()
     return config
 
 
@@ -433,6 +449,14 @@ def get_extra_body(*, uses_tool_choice: bool = False) -> Optional[dict]:
     llm_provider = get_llm_provider()
     extra_body: dict = {}
     use_legacy_disable = disable_thinking() and not has_explicit_reasoning_settings()
+    if llm_provider == LLMProvider.ANTHROPIC and current_environment().get("SUB2API_USER_GATEWAY"):
+        extra_body["cache_control"] = {"type": "ephemeral"}
+        if uses_tool_choice and get_llm_reasoning_mode_env() == "enabled":
+            # llmai forces the schema tool, which Claude disallows with thinking.
+            extra_body["tool_choice"] = {"type": "auto"}
+        if get_llm_reasoning_effort_env() == "xhigh":
+            # The pinned client otherwise converts Opus xhigh to max.
+            extra_body["output_config"] = {"effort": "xhigh"}
     if llm_provider == LLMProvider.DEEPSEEK and (
         use_legacy_disable or uses_tool_choice
     ):

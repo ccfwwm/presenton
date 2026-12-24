@@ -1,4 +1,5 @@
 import asyncio
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -20,6 +21,7 @@ def test_model_defaults_choose_requested_rate_when_available():
     assert sub2api.default_model_preferences(catalog) == {
         "text_group_id": "1",
         "text_model": "gpt-6.3-astra",
+        "reasoning_effort": "default",
         "image_group_id": "3",
         "image_model": "gpt-image-2.6",
     }
@@ -103,6 +105,109 @@ def test_desktop_callback_requires_navigation_and_exchanges_once(monkeypatch, tm
 ])
 def test_group_protocol(platform, model, expected):
     assert sub2api._route(platform, model) == expected
+
+
+def test_model_effort_is_validated_before_key_issue_and_scoped_to_account(monkeypatch, tmp_path):
+    from unittest.mock import AsyncMock, Mock
+
+    monkeypatch.setenv("APP_DATA_DIRECTORY", str(tmp_path))
+    monkeypatch.setenv("SUB2API_ORIGIN", "https://gateway.example.test")
+    from api.v1.auth import router
+
+    async def request(method, path, **kwargs):
+        if path.endswith("/groups"):
+            return [{"id": 1, "platform": "openai"}]
+        if path.endswith("/models"):
+            return [{"id": "gpt-6.3-astra"}, {"id": "gpt-4o"}]
+        assert method == "POST"
+        return {"key": "test-scoped"}
+
+    api = AsyncMock(side_effect=request)
+    monkeypatch.setattr(sub2api, "_request", api)
+    user = SimpleNamespace(id="42", sub2api_grant="grant")
+    session = SimpleNamespace(scalar=AsyncMock(return_value=None), add=Mock(), commit=AsyncMock())
+    prefs = {"text_group_id": "1", "text_model": "gpt-6.3-astra"}
+    def save(**changes):
+        req = SimpleNamespace(json=AsyncMock(return_value={**prefs, **changes}))
+        return asyncio.run(router.save_sub2api_models(req, user, session))
+
+    for change in [{"reasoning_effort": "none"}, {"reasoning_effort": ["high"]},
+                   {"reasoning_effort": "high", "text_model": "gpt-4o"}]:
+        with pytest.raises(HTTPException) as error:
+            save(**change)
+        assert error.value.status_code == 400
+    assert all(call.args[0] == "GET" for call in api.await_args_list)
+    session.commit.assert_not_awaited()
+    response = save(reasoning_effort="xhigh")
+    record = session.add.call_args.args[0]
+    assert record.key == "sub2api-model-preferences:42"
+    assert record.value == {**prefs, "reasoning_effort": "xhigh"}
+    assert json.loads(response.body)["config"]["LLM_REASONING_EFFORT"] == "xhigh"
+    assert b"test-scoped" not in response.body
+    session.scalar.return_value = record
+    data = json.loads(asyncio.run(router.sub2api_models(user, session)).body)
+    assert data["models"][0]["reasoning_levels"] == ["low", "medium", "high", "xhigh", "max"]
+    assert data["models"][1]["reasoning_levels"] == []
+    assert data["preferences"]["reasoning_effort"] == "xhigh"
+    assert asyncio.run(sub2api.gateway("grant", record.value)).reasoning_effort == "xhigh"
+    record.value = {**prefs, "reasoning_effort": "obsolete"}
+    assert asyncio.run(sub2api.gateway("grant", record.value)).reasoning_effort == "default"
+    assert json.loads(save().body)["preferences"]["reasoning_effort"] == "default"
+
+
+@pytest.mark.parametrize("provider,model,effort,expected", [
+    ("litellm", "gpt-6.3-astra", "default", {}),
+    ("litellm", "gpt-6.3-astra", "max", {"reasoning_effort": "max"}),
+    ("litellm", "gpt-5.4", "none", {"reasoning_effort": "none"}),
+    ("litellm", "deepseek-flash", "none", {"thinking": {"type": "disabled"}}),
+    ("litellm", "deepseek-flash", "high", {"thinking": {"type": "enabled"}, "reasoning_effort": "high"}),
+    ("anthropic", "claude-sonnet-4-6", "none", {"thinking": {"type": "disabled"}}),
+    ("anthropic", "claude-sonnet-4-6", "medium", {"thinking": {"type": "adaptive"}, "output_config": {"effort": "medium"}}),
+    ("anthropic", "claude-opus-4-7", "xhigh", {"thinking": {"type": "adaptive"}, "output_config": {"effort": "xhigh"}}),
+    ("anthropic", "claude-opus-5-6", "low", {"thinking": {"type": "adaptive"}, "output_config": {"effort": "low"}}),
+    ("google", "gemini-3.8-flash", "low", {"thinking_level": "LOW"}),
+    ("google", "gemini-2.5-flash", "medium", {"thinking_budget": 4096}),
+])
+def test_effort_reaches_standard_and_smart_streams(monkeypatch, provider, model, effort, expected):
+    import httpx
+    from llmai.shared import UserMessage, JSONSchemaResponse
+    from services.configured_llm import resolve_configured_llm
+    from utils.get_env import use_environment_snapshot
+    from utils.llm_calls.generate_smart_presentation import get_smart_reasoning_config
+    from utils.llm_utils import get_generate_kwargs
+
+    assert effort == "default" or effort in sub2api.reasoning_levels(provider, model)
+    origin = "https://gateway.example.test"
+    config = sub2api.GatewayConfig(origin + "/v1", "test-text", model, None, None, provider, reasoning_effort=effort)
+    bodies = []
+    def intercept(self, request):
+        bodies.append(json.loads(request.content))
+        return httpx.Response(403, json={"error": {"message": "test denial", "code": 403}})
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", intercept)
+    with use_environment_snapshot({"SUB2API_ORIGIN": origin, "LLM_REASONING_BUDGET_TOKENS": "128",
+                                   "EXTENDED_REASONING": "true", **config.environment()}):
+        client = resolve_configured_llm().client
+    reasoning, supported = get_smart_reasoning_config(model, client)
+    assert supported == (effort not in ("none", "default"))
+    schema = JSONSchemaResponse(name="response", json_schema={"type": "object", "properties": {}}, strict=False)
+    for smart in (False, True):
+        kwargs = get_generate_kwargs(client=client, model=model, messages=[UserMessage(content="Hello")],
+                                     response_format=None if smart else schema, stream=True,
+                                     reasoning=reasoning if smart else None)
+        with pytest.raises(Exception):
+            list(client.generate(**kwargs))
+        assert len(bodies) == 1
+        body = bodies.pop()
+        if provider == "google":
+            thinking = body["generationConfig"]["thinkingConfig"]
+            assert expected.items() <= thinking.items()
+        else:
+            assert {k: body[k] for k in ("thinking", "output_config", "reasoning_effort") if k in body} == expected
+        if provider == "anthropic":
+            assert body["cache_control"] == {"type": "ephemeral"}
+        if provider == "anthropic" and effort != "none" and not smart:
+            assert body["tool_choice"] == {"type": "auto"}
 
 
 @pytest.mark.parametrize("provider,model,path,header", [

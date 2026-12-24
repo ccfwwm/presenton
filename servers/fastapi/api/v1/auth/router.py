@@ -245,11 +245,8 @@ async def sub2api_models(
     if not user or not user.sub2api_grant:
         raise HTTPException(status_code=401, detail="Unauthorized")
     catalog = await sub2api.model_catalog(user.sub2api_grant)
-    key = _sub2api_preferences_key(user)
-    record = await session.scalar(select(KeyValueSqlModel).where(KeyValueSqlModel.key == key))
-    preferences = record.value if record and isinstance(record.value, dict) else {}
-    defaults = sub2api.default_model_preferences(catalog)
-    return JSONResponse({"models": catalog, "preferences": {**defaults, **preferences}}, headers={"Cache-Control": "private, no-store"})
+    preferences = sub2api.effective_preferences(catalog, await sub2api.user_preferences(session, user))
+    return JSONResponse({"models": catalog, "preferences": preferences}, headers={"Cache-Control": "private, no-store"})
 
 
 @API_V1_AUTH_ROUTER.put("/sub2api/models")
@@ -272,8 +269,9 @@ async def save_sub2api_models(
     needs_image = any(item["capability"] == "image" for item in catalog)
     if not text or (not image and (needs_image or preferences.get("image_model") or preferences.get("image_group_id"))):
         raise HTTPException(status_code=403, detail="所选模型不在当前账号可用目录中")
-    gateway = await sub2api.resolve_gateway(user.sub2api_grant, text, image)
-    value = {"text_group_id": text["group_id"], "text_model": text["id"]}
+    effort = preferences.get("reasoning_effort", "default")
+    gateway = await sub2api.resolve_gateway(user.sub2api_grant, text, image, effort)
+    value = {"text_group_id": text["group_id"], "text_model": text["id"], "reasoning_effort": effort}
     if image:
         value.update(image_group_id=image["group_id"], image_model=image["id"])
     key = _sub2api_preferences_key(user)

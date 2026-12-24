@@ -715,6 +715,11 @@ def get_smart_reasoning_config(model: str, client=None) -> tuple[ReasoningConfig
 
 def _get_smart_reasoning_config(model: str, client=None) -> tuple[ReasoningConfig | None, bool]:
     """Enable reasoning only when llmai knows the selected model supports it."""
+    from utils.get_env import current_environment
+    env = current_environment()
+    if env.get("SUB2API_USER_GATEWAY") and env.get("LLM_REASONING_EFFORT"):
+        # The gateway already validated this effort and applied it to the client.
+        return None, env["LLM_REASONING_EFFORT"] != "none"
     if client is not None and getattr(client, "__dict__", {}).get("_presenton_model_metadata") is not None:
         return client._generation_defaults.reasoning, client.get_model_capabilities(model).reasoning.supported is True
     if disable_thinking() and not has_explicit_reasoning_settings():
