@@ -45,6 +45,7 @@ import {
   isTemplateV2TemplateId,
 } from "../../_shared/blank-slide";
 import PresentationHeader from "./PresentationHeader";
+import type { Slide } from "../../types/slide";
 import PresentationActions from "./PresentationActions";
 import {
   TEMPLATE_V2_ACTIVATE_SURFACE_EVENT,
@@ -165,7 +166,8 @@ const PresentationPage: React.FC<PresentationPageProps> = ({
   const isSmartPresentation =
     searchParams.get("type") === "smart" ||
     presentationData?.type === "smart" ||
-    presentationData?.generation_mode === "smart";
+    presentationData?.generation_mode === "smart" ||
+    presentationData?.slides?.some((slide: Slide) => !!slide.html_content?.trim()) === true;
   const isTemplateV2Presentation =
     presentationData?.version === "v2-standard" ||
     hasTemplateV2Layouts(presentationData?.layout) ||

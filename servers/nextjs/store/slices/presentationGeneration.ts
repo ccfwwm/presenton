@@ -306,6 +306,14 @@ const presentationGenerationSlice = createSlice({
         slides[action.payload.slideIndex];
       if (slide) slide.html_content = action.payload.html;
     },
+    updateSmartOverlay: (
+      state,
+      action: PayloadAction<{ index: number; slideId?: string; layout: Record<string, unknown> }>
+    ) => {
+      const slide = state.presentationData?.slides?.[action.payload.index];
+      if (!slide?.html_content || (action.payload.slideId && slide.id !== action.payload.slideId)) return;
+      slide.properties = { ...slide.properties, smartOverlay: action.payload.layout };
+    },
     updateSlideUi: (
       state,
       action: PayloadAction<{ index: number; ui: Record<string, unknown> | null }>
@@ -594,6 +602,7 @@ export const {
   updateSlide,
   updateSlideHtmlContent,
   updateSlideUi,
+  updateSmartOverlay,
   deletePresentationSlide,
   replaceSlidesWithBlankFallback,
   duplicatePresentationSlide,

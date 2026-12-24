@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { V1ContentRender } from "../../(presentation-generator)/components/V1ContentRender";
 import SmartHtmlEditor from "./SmartHtmlEditor";
 import SmartHtmlSlide from "./SmartHtmlSlide";
+import { SmartOverlayEditor, SmartOverlayPreview } from "./SmartOverlay";
 
 const BASE_WIDTH = 1280;
 const BASE_HEIGHT = 720;
@@ -49,6 +50,7 @@ const SlideScale = ({
   showTemplatePromptOverlay?: boolean;
   onTemplatePromptOverlayDismiss?: () => void;
 }) => {
+  const smart = typeof slide?.html_content === "string" && !!slide.html_content.trim();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
 
@@ -136,7 +138,7 @@ const SlideScale = ({
                 aria-hidden="true"
               />
             )}
-            {typeof slide?.html_content === "string" && slide.html_content.trim() ? (
+            {smart ? (
               isEditMode && isClickable && !presentMode && !fixedSize ? (
                 <SmartHtmlEditor
                   slide={slide}
@@ -169,6 +171,21 @@ const SlideScale = ({
                 showTemplatePromptOverlay={showTemplatePromptOverlay}
                 onTemplatePromptOverlayDismiss={onTemplatePromptOverlayDismiss}
               />
+            )}
+            {smart && (
+              isSelected && isEditMode && isClickable && !presentMode && !fixedSize ? (
+                <SmartOverlayEditor
+                  key={slide.id}
+                  layout={slide.properties?.smartOverlay}
+                  slideId={slide.id}
+                  presentationId={presentationId}
+                  slideIndex={renderIndex ?? slide.index}
+                  scale={scale}
+                  fonts={fonts}
+                />
+              ) : (
+                <SmartOverlayPreview layout={slide.properties?.smartOverlay} fonts={fonts} />
+              )
             )}
             {showEditScan && (
               <div

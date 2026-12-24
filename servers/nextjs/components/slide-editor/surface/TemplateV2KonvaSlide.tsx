@@ -322,6 +322,7 @@ type TemplateV2KonvaSlideProps = {
     canRedo: boolean;
   }) => void;
   onLayoutChange?: (layout: TemplateV2Layout) => void;
+  overlay?: boolean;
 };
 
 type ComponentAlignmentDragState = {
@@ -402,6 +403,7 @@ function TemplateV2KonvaSlideComponent({
   historyCommand = null,
   onHistoryAvailabilityChange,
   onLayoutChange,
+  overlay = false,
 }: TemplateV2KonvaSlideProps) {
   const effectiveDisplayScale = Number.isFinite(displayScale)
     ? Math.max(0.1, Math.abs(displayScale))
@@ -1249,7 +1251,7 @@ function TemplateV2KonvaSlideComponent({
 
   const commitUi = useCallback(
     (nextUi: RawUi, pushHistory = true) => {
-      if (!isEditMode) return;
+      if (!isEditMode && !overlay) return;
       if (nextUi === currentUiRef.current) return;
       if (pushHistory) {
         undoStackRef.current.push(currentUiRef.current);
@@ -1261,18 +1263,21 @@ function TemplateV2KonvaSlideComponent({
       currentUiRef.current = nextUi;
       setUiDraft(nextUi);
       onLayoutChange?.(nextUi as TemplateV2Layout);
-      dispatch(
-        updateSlideUi({
-          index: surfaceSlideIndex ?? slideIndex,
-          ui: nextUi as Record<string, unknown>,
-        }),
-      );
+      if (!overlay) {
+        dispatch(
+          updateSlideUi({
+            index: surfaceSlideIndex ?? slideIndex,
+            ui: nextUi as Record<string, unknown>,
+          }),
+        );
+      }
       publishHistoryAvailability();
     },
     [
       dispatch,
       isEditMode,
       onLayoutChange,
+      overlay,
       publishHistoryAvailability,
       slideIndex,
       surfaceSlideIndex,
@@ -2800,7 +2805,8 @@ function TemplateV2KonvaSlideComponent({
   ]);
 
   useEffect(() => {
-    if (!isEditMode || typeof window === "undefined") return;
+    // Original HTML stays interactive until a targeted insertion activates the overlay.
+    if ((!isEditMode && !overlay) || typeof window === "undefined") return;
 
     const handleInsertElements = (event: Event) => {
       const detail = (event as CustomEvent<TemplateV2InsertElementsDetail>).detail;
@@ -2843,7 +2849,7 @@ function TemplateV2KonvaSlideComponent({
         TEMPLATE_V2_INSERT_ELEMENTS_EVENT,
         handleInsertElements,
       );
-  }, [commitUi, isEditMode, isSurfaceActive, slideId, surfaceSlideIndex]);
+  }, [commitUi, isEditMode, isSurfaceActive, overlay, slideId, surfaceSlideIndex]);
 
   useEffect(() => {
     if (!isRenderActive || !isEditMode || typeof document === "undefined") {
@@ -2935,7 +2941,7 @@ function TemplateV2KonvaSlideComponent({
     <div
       ref={setRootNode}
       data-template-v2-konva-surface={surfaceId}
-      className="relative h-full w-full overflow-hidden bg-white"
+      className={overlay ? "relative h-full w-full overflow-hidden" : "relative h-full w-full overflow-hidden bg-white"}
       style={{ width: STAGE_WIDTH, height: STAGE_HEIGHT }}
       onPointerDown={() => activateSurface()}
     >
@@ -2970,7 +2976,7 @@ function TemplateV2KonvaSlideComponent({
         }}
       >
         <Layer ref={backgroundLayerRef} listening={false}>
-          <Rect width={STAGE_WIDTH} height={STAGE_HEIGHT} fill={backgroundColor(uiDraft)} />
+          {!overlay && <Rect width={STAGE_WIDTH} height={STAGE_HEIGHT} fill={backgroundColor(uiDraft)} />}
         </Layer>
         <Layer ref={contentLayerRef} listening={isEditMode}>
           {rootElements.map((element, elementIndex) => (

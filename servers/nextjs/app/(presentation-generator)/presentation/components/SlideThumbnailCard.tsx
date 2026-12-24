@@ -3,6 +3,7 @@ import type { Slide } from "../../types/slide";
 import { useNearViewport } from "@/app/hooks/useNearViewport";
 import { V1ContentRender } from "../../components/V1ContentRender";
 import SmartHtmlSlide from "../../components/SmartHtmlSlide";
+import { SmartOverlayPreview } from "../../components/SmartOverlay";
 import { PRESENTATION_SLIDE_FONT_CLASS } from "../utils/applyPresentationThemeDom";
 import {
   shouldRenderTemplateV2HtmlPreview,
@@ -105,8 +106,9 @@ const SlideThumbnailCardComponent = forwardRef<
                 fixedSize
                 fonts={fonts}
                 html={slide.html_content}
-                title={`Slide ${index + 1} thumbnail`}
+                title={`第 ${index + 1} 页缩略图`}
               />
+              <SmartOverlayPreview layout={slide.properties?.smartOverlay} fonts={fonts} />
             </div>
           ) : useTemplateV2HtmlPreview ? (
             <div

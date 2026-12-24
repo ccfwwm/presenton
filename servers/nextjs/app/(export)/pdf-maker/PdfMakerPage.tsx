@@ -15,6 +15,7 @@ import { ApiResponseHandler } from "@/app/(presentation-generator)/services/api/
 import { useFontLoader } from "@/app/(presentation-generator)/hooks/useFontLoad";
 import { applyPresentationThemeToElement } from "@/app/(presentation-generator)/presentation/utils/applyPresentationThemeDom";
 import SlideScale from "@/app/(presentation-generator)/components/PresentationRender";
+import { SmartOverlayPreview } from "@/app/(presentation-generator)/components/SmartOverlay";
 import {
   shouldRenderTemplateV2HtmlPreview,
   TemplateV2HtmlSlidePreview,
@@ -127,7 +128,7 @@ const SmartHtmlPdfSlide = ({
   });
 
   return (
-    <div className="smart-slide-export-root h-[720px] w-[1280px] overflow-hidden bg-white">
+    <div className="smart-slide-export-root isolate h-[720px] w-[1280px] overflow-hidden bg-white">
       <div className="smart-slide-export-content h-[720px] w-[1280px] overflow-hidden bg-white">
         <div
           ref={containerRef}
@@ -274,7 +275,7 @@ const PresentationPage = ({ presentation_id, exportCookie }: PresentationPagePro
             ) : (
               slides.map((slide: any, index: number) => {
                 const useTemplateV2HtmlPreview =
-                  shouldRenderTemplateV2HtmlPreview(
+                  !slide?.html_content?.trim() && shouldRenderTemplateV2HtmlPreview(
                     slide,
                     presentationData?.version
                   );
@@ -299,7 +300,10 @@ const PresentationPage = ({ presentation_id, exportCookie }: PresentationPagePro
                         />
                       ) : typeof slide?.html_content === "string" &&
                         slide.html_content.trim() ? (
-                        <SmartHtmlPdfSlide slide={slide} index={index} />
+                        <div className="relative h-[720px] w-[1280px]">
+                          <SmartHtmlPdfSlide slide={slide} index={index} />
+                          <SmartOverlayPreview layout={slide.properties?.smartOverlay} fonts={presentationData?.fonts} />
+                        </div>
                       ) : (
                         <SlideScale
                           slide={slide}

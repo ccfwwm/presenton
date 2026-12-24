@@ -226,6 +226,7 @@ export function TemplateV2HtmlSlidePreview({
   fitMaxScale,
   className = "",
   contentClassName = "",
+  transparent = false,
 }: {
   slide: unknown;
   fonts?: unknown;
@@ -236,6 +237,7 @@ export function TemplateV2HtmlSlidePreview({
   fitMaxScale?: number;
   className?: string;
   contentClassName?: string;
+  transparent?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -450,7 +452,7 @@ export function TemplateV2HtmlSlidePreview({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full overflow-hidden bg-white ${className}`}
+      className={`relative w-full overflow-hidden ${transparent ? "" : "bg-white"} ${className}`}
       style={
         fixedSize
           ? {
@@ -487,7 +489,7 @@ export function TemplateV2HtmlSlidePreview({
           dir="ltr"
           aria-label="Template v2 slide preview"
           data-tailwind-runtime-scope
-          className={`block h-full w-full bg-white ${contentClassName}`}
+          className={`block h-full w-full ${transparent ? "" : "bg-white"} ${contentClassName}`}
           style={{ pointerEvents: "none" }}
           dangerouslySetInnerHTML={htmlMarkup}
         />

@@ -1864,65 +1864,11 @@ export const BlocksPanel = ({
   );
 };
 
-function PrimaryActionButton({
-  active,
-  disabled = false,
-  disabledReason,
-  iconSrc,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  disabled?: boolean;
-  disabledReason?: string;
-  iconSrc: string;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      title={disabled ? disabledReason : undefined}
-      aria-label={disabled && disabledReason ? `${label}: ${disabledReason}` : label}
-      className={cn(
-        "flex h-12 w-full flex-col items-center justify-center gap-1",
-        disabled && "cursor-not-allowed opacity-40",
-      )}
-      onClick={onClick}
-      aria-pressed={active}
-    >
-      <span
-        className={`flex h-[30px] w-[30px] items-center justify-center rounded-[8px] border border-transparent ${
-          active ? "border-[#EDEEEF] bg-white" : ""
-        }`}
-        style={{
-          boxShadow: active ? "0 6.6px 13.2px 0 rgba(124, 81, 248, 0.14)" : "",
-        }}
-      >
-        <img
-          alt=""
-          aria-hidden="true"
-          className="h-[18px] w-[18.643px]"
-          src={iconSrc}
-        />
-      </span>
-      <span className="text-[12px] font-normal leading-normal text-[#7A5AF8]">
-        {label}
-      </span>
-    </button>
-  );
-}
-
 function ActionsSidebar({
   activeAction,
-  aiOnly = false,
-  blocksUnavailable = false,
   onActionSelect,
 }: {
   activeAction: ActionId;
-  aiOnly?: boolean;
-  blocksUnavailable?: boolean;
   onActionSelect: (action: ActionId) => void;
 }) {
   const t = useTranslations("editor.tools");
@@ -1931,43 +1877,26 @@ function ActionsSidebar({
       aria-label={t("label")}
       className="ms-auto flex h-full w-[70px] shrink-0 flex-col items-center gap-5 overflow-y-auto bg-white py-3.5 hide-scrollbar"
     >
-      {aiOnly && (
-        <PrimaryActionButton
-          active={activeAction === "ai"}
-          iconSrc={actionIconSrc.ai}
-          label={t("ai")}
-          onClick={() => onActionSelect("ai")}
-        />
-      )}
-
-      {!aiOnly && (
-        <>
-          <nav className="flex w-full flex-col items-center gap-6">
-            {insertActions.map((id) => (
-              <React.Fragment key={id}>
-                <NavButton
-                  id={id}
-                  label={t(id)}
-                  active={activeAction === id}
-                  disabled={id === "blocks" && blocksUnavailable}
-                  onClick={() => onActionSelect(id)}
-                />
-                {id === "blocks" && (
-                  <div className="h-0 w-[30px] shrink-0 border-t border-[#EDEEEF]" />
-                )}
-              </React.Fragment>
-            ))}
-          </nav>
-        </>
-      )}
+      <nav className="flex w-full flex-col items-center gap-6">
+        {insertActions.map((id) => (
+          <React.Fragment key={id}>
+            <NavButton
+              id={id}
+              label={t(id)}
+              active={activeAction === id}
+              onClick={() => onActionSelect(id)}
+            />
+            {id === "blocks" && <div className="w-[30px] shrink-0 border-t border-[#EDEEEF]" />}
+          </React.Fragment>
+        ))}
+      </nav>
     </aside>
   );
 }
 
 function ActionsPanel({
   activeAction,
-  aiOnly = false,
-  blocksUnavailable = false,
+  useBuiltInBlocks = false,
   chatProps,
   editingDisabled = false,
   onBlockSelect,
@@ -1982,8 +1911,7 @@ function ActionsPanel({
   templateTheme,
 }: {
   activeAction: ActionId;
-  aiOnly?: boolean;
-  blocksUnavailable?: boolean;
+  useBuiltInBlocks?: boolean;
   chatProps: Omit<
     PresentationActionsProps,
     | "editingDisabled"
@@ -2018,9 +1946,18 @@ function ActionsPanel({
           <Chat {...chatProps} presentationData={presentationData} inputDisabled={editingDisabled} />
         </div>
 
-        {!blocksUnavailable &&
-          !aiOnly &&
-          activeAction === "blocks" && (
+        {activeAction === "blocks" && useBuiltInBlocks && (
+          <div className="h-full space-y-4 overflow-y-auto p-4">
+            <h3 className="text-sm font-semibold">常用组件</h3>
+            <SectionLabel>图文组合</SectionLabel>
+            <PaletteGrid items={compositionImageItems} previewKind="image" theme={templateTheme} onSelect={onImageItemSelect} disabled={editingDisabled} />
+            <SectionLabel>流程与对比</SectionLabel>
+            <PaletteGrid items={infographicItems.slice(0, 6)} previewKind="infographic" theme={galleryPreviewTheme} onSelect={onInfographicItemSelect} disabled={editingDisabled} />
+            <SectionLabel>数据表格</SectionLabel>
+            <PaletteGrid items={tableTypeItems} previewKind="table" theme={templateTheme} onSelect={onTableItemSelect} disabled={editingDisabled} />
+          </div>
+        )}
+        {!useBuiltInBlocks && activeAction === "blocks" && (
           <BlocksPanel
             disabled={editingDisabled}
             presentationId={presentationId}
@@ -2028,28 +1965,28 @@ function ActionsPanel({
             onInsertBlock={onBlockSelect}
           />
         )}
-        {!aiOnly && activeAction === "texts" && (
+        {activeAction === "texts" && (
           <TextsPanel
             disabled={editingDisabled}
             onItemSelect={onTextItemSelect}
             theme={galleryPreviewTheme}
           />
         )}
-        {!aiOnly && activeAction === "charts" && (
+        {activeAction === "charts" && (
           <ChartsPanel
             disabled={editingDisabled}
             onItemSelect={onChartItemSelect}
             theme={galleryPreviewTheme}
           />
         )}
-        {!aiOnly && activeAction === "infograph" && (
+        {activeAction === "infograph" && (
           <InfographicsPanel
             disabled={editingDisabled}
             onItemSelect={onInfographicItemSelect}
             theme={galleryPreviewTheme}
           />
         )}
-        {!aiOnly && activeAction === "tables" && (
+        {activeAction === "tables" && (
           <InsertPanel
             disabled={editingDisabled}
             title="Tables"
@@ -2059,14 +1996,14 @@ function ActionsPanel({
             theme={templateTheme}
           />
         )}
-        {!aiOnly && activeAction === "images" && (
+        {activeAction === "images" && (
           <ImagesPanel
             disabled={editingDisabled}
             onItemSelect={onImageItemSelect}
             theme={templateTheme}
           />
         )}
-        {!aiOnly && activeAction === "shapes" && (
+        {activeAction === "shapes" && (
           <ShapesPanel
             disabled={editingDisabled}
             onItemSelect={onElementItemSelect}
@@ -2108,8 +2045,7 @@ const PresentationActions = (props: PresentationActionsProps) => {
     onPanelOpenChange = () => undefined,
     ...chatProps
   } = props;
-  const aiOnly = props.presentationType === "smart";
-  const blocksUnavailable = isTemplateFreePresentation(presentationData);
+  const useBuiltInBlocks = props.presentationType === "smart" || isTemplateFreePresentation(presentationData);
   const templateTheme = useMemo(
     () => resolvePresentationTheme(presentationData),
     [presentationData],
@@ -2123,7 +2059,7 @@ const PresentationActions = (props: PresentationActionsProps) => {
     useState<BlankSlidePromptRequest | null>(null);
 
   useEffect(() => {
-    if (props.variant !== "template-v2" || aiOnly) return;
+    if (props.variant !== "template-v2") return;
 
     const handleBlankSlidePrompt = (event: Event) => {
       const detail = (event as CustomEvent<BlankSlidePromptEventDetail>).detail;
@@ -2138,7 +2074,7 @@ const PresentationActions = (props: PresentationActionsProps) => {
     window.addEventListener(PRESENTON_BLANK_SLIDE_PROMPT_EVENT, handleBlankSlidePrompt);
     return () =>
       window.removeEventListener(PRESENTON_BLANK_SLIDE_PROMPT_EVENT, handleBlankSlidePrompt);
-  }, [aiOnly, onPanelOpenChange, props.variant]);
+  }, [onPanelOpenChange, props.variant]);
 
   useEffect(() => {
     setBlankSlidePromptRequest(null);
@@ -2176,15 +2112,6 @@ const PresentationActions = (props: PresentationActionsProps) => {
     chatProps.currentSlide === hiddenSlideReference
       ? undefined
       : chatProps.currentSlide;
-
-  useEffect(() => {
-    if (
-      (aiOnly || (blocksUnavailable && activeAction === "blocks")) &&
-      activeAction !== "ai"
-    ) {
-      dispatchUiState({ type: "selectAction", activeAction: "ai" });
-    }
-  }, [activeAction, aiOnly, blocksUnavailable]);
 
   useEffect(() => {
     setHiddenSlideReference(null);
@@ -2363,8 +2290,6 @@ const PresentationActions = (props: PresentationActionsProps) => {
   };
 
   const handleBlockSelect = (block: TemplateBlock) => {
-    if (blocksUnavailable) return;
-
     if (
       isRecord(block.raw) &&
       hasUsableComponentSize(block.raw) &&
@@ -2407,13 +2332,6 @@ const PresentationActions = (props: PresentationActionsProps) => {
   };
 
   const handleActionSelect = (nextAction: ActionId) => {
-    if (aiOnly && nextAction !== "ai") {
-      return;
-    }
-    if (blocksUnavailable && nextAction === "blocks") {
-      return;
-    }
-
     if (panelOpen && nextAction === activeAction) {
       onPanelOpenChange(false);
       return;
@@ -2436,8 +2354,7 @@ const PresentationActions = (props: PresentationActionsProps) => {
       {panelOpen ? (
         <ActionsPanel
           activeAction={activeAction}
-          aiOnly={aiOnly}
-          blocksUnavailable={blocksUnavailable}
+          useBuiltInBlocks={useBuiltInBlocks}
           chatProps={{
             ...chatProps,
             blankSlidePromptRequest,
@@ -2467,8 +2384,6 @@ const PresentationActions = (props: PresentationActionsProps) => {
       ) : null}
       <ActionsSidebar
         activeAction={activeAction}
-        aiOnly={aiOnly}
-        blocksUnavailable={blocksUnavailable}
         onActionSelect={handleActionSelect}
       />
     </div>
