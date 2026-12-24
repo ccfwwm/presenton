@@ -17,13 +17,30 @@ const compiled = await build({
   format: "esm",
   write: false,
 });
-const { mergeAttachments } = await import(
+const { mergeAttachments, getFileCategory, ATTACHMENT_ACCEPT, CHAT_ATTACHMENT_ACCEPT, readFiles } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString("base64")}`
 );
 
 const file = (name, size = name.length) => ({ name, size });
 const names = (files) => files.map((item) => item.name);
 const MULTI = { multiple: true, maxFiles: 8 };
+
+test("both pickers and clipboard accept Markdown independent of browser MIME", () => {
+  for (const accept of [ATTACHMENT_ACCEPT, CHAT_ATTACHMENT_ACCEPT]) {
+    assert.ok(accept.split(",").includes(".md"));
+    assert.ok(accept.split(",").includes(".markdown"));
+  }
+  for (const type of ["text/markdown", "text/plain", "application/octet-stream", ""]) {
+    const md = new File(["# 讲义"], "讲义.MD", { type });
+    assert.equal(getFileCategory(md), "text");
+    assert.deepEqual(readFiles({ files: [md] }), [md]);
+    assert.deepEqual(readFiles({ files: [], items: [{ kind: "file", getAsFile: () => md }] }), [md]);
+  }
+  assert.equal(getFileCategory(file("提纲.Markdown")), "text");
+  assert.equal(getFileCategory(file("提纲.md.exe")), "other");
+  assert.equal(getFileCategory(file("报告.PDF")), "pdf");
+  assert.equal(getFileCategory(file("图片.png")), "image");
+});
 
 test("a second pick appends to the files already attached", () => {
   const first = mergeAttachments([], [file("a.pdf"), file("b.docx")], MULTI);
@@ -84,7 +101,7 @@ test("single-file mode replaces the current file and keeps it when nothing is pi
 });
 
 test("every locale formats the limit and duplicate toasts", async () => {
-  for (const locale of ["en", "de", "ar"]) {
+  for (const locale of ["zh", "en", "de", "ar"]) {
     const messages = JSON.parse(
       await readFile(new URL(`../messages/${locale}.json`, import.meta.url), "utf8"),
     );

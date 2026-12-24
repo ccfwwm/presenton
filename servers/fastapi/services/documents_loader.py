@@ -279,7 +279,8 @@ class DocumentsLoader:
             else:
                 document = await asyncio.to_thread(self._parse_with_liteparse, file_path)
 
-            document = clean_extracted_document_text(document)
+            if extension not in TEXT_EXTENSIONS:
+                document = clean_extracted_document_text(document)
             documents.append(document)
             images.append(imgs)
 
@@ -325,8 +326,13 @@ class DocumentsLoader:
             return False
 
     async def load_text(self, file_path: str) -> str:
-        with open(file_path, "r", encoding="utf-8") as file:
-            return await asyncio.to_thread(file.read)
+        try:
+            return await asyncio.to_thread(Path(file_path).read_text, encoding="utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"{Path(file_path).name} 请另存为 UTF-8 编码后重新上传。",
+            ) from exc
 
     @staticmethod
     def load_office_document(file_path: str) -> str:

@@ -19,7 +19,7 @@ import { clearOutlines, setPresentationId } from "@/store/slices/presentationGen
 import { PromptInput } from "./PromptInput";
 import { LanguageType, PresentationConfig, ToneType, VerbosityType } from "../type";
 import SupportingDoc from "./SupportingDoc";
-import { withUniqueFilenames } from "../utils/attachments";
+import { getFileCategory, withUniqueFilenames } from "../utils/attachments";
 import { notify } from "@/components/ui/sonner";
 import { PresentationGenerationApi } from "../../services/api/presentation-generation";
 import { OverlayLoader } from "@/components/ui/overlay-loader";
@@ -52,13 +52,6 @@ import {
 } from "../../services/api/community";
 
 const STOCK_IMAGE_PROVIDERS = new Set(["pexels", "pixabay"]);
-const FILE_TYPE_WORD = new Set([".doc", ".docx", ".docm", ".odt", ".rtf"]);
-const FILE_TYPE_PRESENTATION = new Set([".ppt", ".pptx", ".pptm", ".odp"]);
-const FILE_TYPE_SPREADSHEET = new Set([".xls", ".xlsx", ".xlsm", ".ods", ".csv", ".tsv"]);
-const FILE_TYPE_IMAGE = new Set([".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tiff", ".webp"]);
-const FILE_MIME_IMAGE = new Set(["image/jpeg", "image/png", "image/gif", "image/bmp", "image/tiff", "image/webp"]);
-const FILE_TYPE_PDF = new Set([".pdf"]);
-const FILE_TYPE_TEXT = new Set([".txt"]);
 // Types for loading state
 interface LoadingState {
   isLoading: boolean;
@@ -67,23 +60,6 @@ interface LoadingState {
   showProgress?: boolean;
   extra_info?: string;
 }
-
-const getFileExtension = (fileName: string): string => {
-  const index = fileName.lastIndexOf(".");
-  if (index < 0) return "";
-  return fileName.slice(index).toLowerCase();
-};
-
-const getFileCategory = (file: File): string => {
-  const extension = getFileExtension(file.name || "");
-  if (FILE_TYPE_WORD.has(extension)) return "word";
-  if (FILE_TYPE_PRESENTATION.has(extension)) return "presentation";
-  if (FILE_TYPE_SPREADSHEET.has(extension)) return "spreadsheet";
-  if (FILE_TYPE_IMAGE.has(extension) || FILE_MIME_IMAGE.has((file.type || "").toLowerCase())) return "image";
-  if (FILE_TYPE_PDF.has(extension) || file.type === "application/pdf") return "pdf";
-  if (FILE_TYPE_TEXT.has(extension) || file.type === "text/plain") return "text";
-  return "other";
-};
 
 const getSelectedTextModel = (config?: LLMConfig): string => {
   if (!config) return "";

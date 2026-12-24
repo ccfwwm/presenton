@@ -408,7 +408,7 @@
       "attach": "Attach files",
       "generateAria": "Generate presentation",
       "unsupportedTitle": "Some files are not supported",
-      "unsupportedBody": "Supported: Word, PowerPoint, spreadsheets, PDF/TXT, and image files.",
+      "unsupportedBody": "Supported: Markdown (.md, .markdown), TXT, PDF, Word, PowerPoint, spreadsheets, and images.",
       "limitTitle": "Maximum file limit reached",
       "limitBody": "You can attach up to {count, plural, one {# file} other {# files}}. {dropped, plural, one {# file wasn't added.} other {# files weren't added.}}",
       "duplicateTitle": "Already attached",

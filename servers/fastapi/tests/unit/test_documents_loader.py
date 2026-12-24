@@ -1,12 +1,15 @@
 import asyncio
 import json
+from io import BytesIO
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, UploadFile
 from PIL import Image
+from starlette.datastructures import Headers
 
-from api.v1.ppt.endpoints.files import decompose_files
+from api.v1.ppt.endpoints.files import decompose_files, upload_files
 from services.document_conversion_service import (
     DocumentConversionError,
     DocumentConversionService,
@@ -57,6 +60,35 @@ def test_clean_extracted_document_text_unwraps_nested_liteparse_payloads():
         }
     )
     assert clean_extracted_document_text(nested) == "final body"
+
+
+@pytest.mark.parametrize(
+    ("filename", "mime"),
+    [("讲义.MD", ""), ("课件.md", "text/markdown"), ("研究.Markdown", "application/octet-stream")],
+)
+def test_markdown_upload_and_decompose_preserve_source(tmp_path, monkeypatch, filename, mime):
+    monkeypatch.setattr(TEMP_FILE_SERVICE, "base_dir", str(tmp_path))
+    source = "# 主题\n\n- 数据\n\n|项目|数量|\n|---|---|\n|样本|32|\n\n```html\n<br>\n```\n"
+    upload = UploadFile(
+        BytesIO(source.encode("utf-8-sig")), filename=filename, headers=Headers({"content-type": mime})
+    )
+    paths = asyncio.run(upload_files([upload]))
+    with patch.object(DocumentsLoader, "_parse_with_liteparse", side_effect=AssertionError):
+        [result] = asyncio.run(decompose_files(paths))
+        assert result.name == filename
+        assert Path(result.file_path).suffix == ".txt"
+        assert Path(result.file_path).read_text(encoding="utf-8") == source
+        loader = DocumentsLoader([paths[0], result.file_path])
+        asyncio.run(loader.load_documents())
+        assert loader.documents == [source, source]
+
+
+def test_invalid_markdown_encoding_returns_client_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(TEMP_FILE_SERVICE, "base_dir", str(tmp_path))
+    path = TEMP_FILE_SERVICE.create_temp_file("bad.md", b"\xff\xfe")
+    with pytest.raises(HTTPException, match="UTF-8") as exc:
+        asyncio.run(decompose_files([path]))
+    assert exc.value.status_code == 400
 
 
 def test_load_pdf_requires_temp_dir_when_images_are_requested():

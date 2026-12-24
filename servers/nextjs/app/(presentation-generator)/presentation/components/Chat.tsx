@@ -36,6 +36,7 @@ import MarkdownRenderer from "@/components/MarkDownRender";
 import { ImagesApi } from "../../services/api/images";
 import { ApiResponseError } from "../../services/api/api-error-handler";
 import { PresentationGenerationApi } from "../../services/api/presentation-generation";
+import { CHAT_ATTACHMENT_ACCEPT, readFiles, withUniqueFilenames } from "../../upload/utils/attachments";
 import type {
   ChatConversationSummary,
   ChatHistoryMessage,
@@ -1496,7 +1497,7 @@ const Chat = ({
     }
 
     const imageFiles = files.filter(isImageFile);
-    const documentFiles = files.filter((file) => !isImageFile(file));
+    const documentFiles = withUniqueFilenames(files.filter((file) => !isImageFile(file)));
 
     setIsUploadingPastedImage(true);
     try {
@@ -2095,7 +2096,7 @@ const Chat = ({
   };
 
   const handlePaste = async (event: ClipboardEvent<HTMLTextAreaElement>) => {
-    const files = Array.from(event.clipboardData.files);
+    const files = readFiles(event.clipboardData);
     if (chatInputDisabled) {
       return;
     }
@@ -2210,7 +2211,7 @@ const Chat = ({
   const handleDrop = (event: DragEvent<HTMLElement>) => {
     if (chatInputDisabled) return;
     if (variant !== "template-v2") return;
-    const files = Array.from(event.dataTransfer.files);
+    const files = readFiles(event.dataTransfer);
     const fileUri = getDroppedFileUri(event);
     if (files.length === 0 && !hasDraggedFiles(event) && !fileUri.startsWith("file:")) {
       return;
@@ -2545,7 +2546,7 @@ const Chat = ({
               type="file"
               multiple
               disabled={chatInputDisabled}
-              accept="image/*,.pdf,.txt,.doc,.docx,.docm,.odt,.rtf,.ppt,.pptx,.pptm,.odp,.xls,.xlsx,.xlsm,.ods,.csv,.tsv,.tif,.tiff"
+              accept={CHAT_ATTACHMENT_ACCEPT}
               className="hidden"
               onChange={handleAttachmentInputChange}
               aria-hidden="true"
@@ -3117,7 +3118,7 @@ const Chat = ({
           type="file"
           multiple
           disabled={chatInputDisabled}
-          accept="image/*,.pdf,.txt,.doc,.docx,.docm,.odt,.rtf,.ppt,.pptx,.pptm,.odp,.xls,.xlsx,.xlsm,.ods,.csv,.tsv,.tif,.tiff"
+          accept={CHAT_ATTACHMENT_ACCEPT}
           className="hidden"
           onChange={handleAttachmentInputChange}
           aria-hidden="true"

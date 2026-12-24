@@ -1,5 +1,6 @@
 PDF_EXTENSIONS = [".pdf"]
-TEXT_EXTENSIONS = [".txt"]
+MARKDOWN_EXTENSIONS = [".md", ".markdown"]
+TEXT_EXTENSIONS = [".txt", *MARKDOWN_EXTENSIONS]
 
 WORD_EXTENSIONS = [".doc", ".docx", ".docm", ".odt", ".rtf"]
 POWERPOINT_EXTENSIONS = [".ppt", ".pptx", ".pptm", ".odp"]

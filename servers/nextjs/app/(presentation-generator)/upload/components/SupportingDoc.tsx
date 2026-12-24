@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/
 import { notify } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 
-import { mergeAttachments, withUniqueFilenames } from "../utils/attachments";
+import { ATTACHMENT_ACCEPT, getFileCategory, mergeAttachments, readFiles, withUniqueFilenames } from "../utils/attachments";
 
 interface SupportingDocProps {
   children: ReactNode;
@@ -22,21 +22,6 @@ interface SupportingDocProps {
 }
 
 const MAX_SUPPORTED_FILES = 8;
-const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tiff", ".webp"];
-const ALLOWED_EXTENSIONS = [
-  ".pdf", ".txt", ".doc", ".docx", ".docm", ".odt", ".rtf",
-  ".ppt", ".pptx", ".pptm", ".odp", ".xls", ".xlsx", ".xlsm",
-  ".ods", ".csv", ".tsv", ...IMAGE_EXTENSIONS,
-];
-const ACCEPT = ALLOWED_EXTENSIONS.join(",");
-
-function readFiles(data: DataTransfer) {
-  if (data.files.length) return Array.from(data.files);
-  return Array.from(data.items)
-    .filter((item) => item.kind === "file")
-    .map((item) => item.getAsFile())
-    .filter((file): file is File => file !== null);
-}
 
 function AttachmentItem({ file, name, disabled, onRemove }: {
   file: File;
@@ -48,7 +33,7 @@ function AttachmentItem({ file, name, disabled, onRemove }: {
   const [preview, setPreview] = useState<string>();
 
   useEffect(() => {
-    if (!IMAGE_EXTENSIONS.some((ext) => file.name.toLowerCase().endsWith(ext))) return;
+    if (getFileCategory(file) !== "image") return;
     const url = URL.createObjectURL(file);
     setPreview(url);
     return () => URL.revokeObjectURL(url);
@@ -137,7 +122,7 @@ export default function SupportingDoc({
   const displayFiles = useMemo(() => withUniqueFilenames(files), [files]);
   const addFiles = (candidates: File[]) => {
     if (disabled) return;
-    const allowed = candidates.filter(isAllowedFile);
+    const allowed = candidates.filter((file) => getFileCategory(file) !== "other");
     const rejected = candidates.length - allowed.length;
     if (rejected > 0) {
       notify.error(
@@ -251,7 +236,7 @@ export default function SupportingDoc({
           <input
             type="file"
             className="absolute inset-0 w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-            accept={ACCEPT}
+            accept={ATTACHMENT_ACCEPT}
             multiple={multiple}
             disabled={disabled}
             onChange={handleFilesSelected}
@@ -271,9 +256,4 @@ export default function SupportingDoc({
       </div>
     </div>
   );
-}
-
-function isAllowedFile(file: File) {
-  const name = (file.name || "").toLowerCase();
-  return ALLOWED_EXTENSIONS.some((extension) => name.endsWith(extension));
 }

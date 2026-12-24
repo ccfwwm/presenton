@@ -404,7 +404,7 @@
     },
     "prompt": {
       "label": "演示文稿简介",
-      "placeholder": "描述主题、受众和要点。可拖入文件，或粘贴截图和文档。",
+      "placeholder": "描述主题、受众和要点。可拖入或粘贴 Markdown、PDF、Office 文档和图片。",
       "removeReferenceAria": "移除 {label}",
       "title": "演示文稿主题"
     },
@@ -417,7 +417,7 @@
       "attach": "上传文件",
       "generateAria": "生成演示文稿",
       "unsupportedTitle": "部分文件格式不受支持",
-      "unsupportedBody": "支持 Word、PowerPoint、电子表格、PDF、TXT 和图片。",
+      "unsupportedBody": "支持 Markdown（.md、.markdown）、TXT、PDF、Word、PowerPoint、电子表格和图片。",
       "limitTitle": "文件数量已达上限",
       "limitBody": "最多可以上传 {count} 个文件。另有 {dropped} 个文件未添加。",
       "duplicateTitle": "文件已添加",

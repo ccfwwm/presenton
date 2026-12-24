@@ -407,7 +407,7 @@
       "attach": "إرفاق ملفات",
       "generateAria": "إنشاء العرض التقديمي",
       "unsupportedTitle": "بعض الملفات غير مدعومة",
-      "unsupportedBody": "المدعوم: Word وPowerPoint والجداول الممتدة وPDF/TXT وملفات الصور.",
+      "unsupportedBody": "المدعوم: Markdown ‏(.md و.markdown) وTXT وPDF وWord وPowerPoint وجداول البيانات والصور.",
       "limitTitle": "تم بلوغ الحد الأقصى للملفات",
       "limitBody": "يمكنك إرفاق {count, plural, one {ملف واحد} two {ملفين} few {# ملفات} many {# ملفًا} other {# ملف}} كحد أقصى. {dropped, plural, one {لم يُضف ملف واحد.} two {لم يُضف ملفان.} few {لم تُضف # ملفات.} many {لم يُضف # ملفًا.} other {لم يُضف # ملف.}}",
       "duplicateTitle": "مرفق بالفعل",

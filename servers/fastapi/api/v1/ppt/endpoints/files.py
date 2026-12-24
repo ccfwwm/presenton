@@ -6,7 +6,7 @@ from typing import Annotated, List, Optional
 from fastapi import APIRouter, Body, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field, model_validator
 
-from constants.documents import UPLOAD_ACCEPTED_FILE_TYPES
+from constants.documents import MARKDOWN_EXTENSIONS, UPLOAD_ACCEPTED_FILE_TYPES
 from models.decomposed_file_info import DecomposedFileInfo
 from services.temp_file_service import TEMP_FILE_SERVICE
 from services.documents_loader import DocumentsLoader
@@ -155,7 +155,9 @@ async def decompose_files(
         file_path = TEMP_FILE_SERVICE.create_temp_file_path(
             f"{uuid.uuid4()}.txt", temp_dir
         )
-        parsed_doc = parsed_doc.replace("<br>", "\n")
+        # Markdown already contains the original source, including literal code.
+        if os.path.splitext(other_files[index])[1].lower() not in MARKDOWN_EXTENSIONS:
+            parsed_doc = parsed_doc.replace("<br>", "\n")
         with open(file_path, "w", encoding="utf-8") as text_file:
             text_file.write(parsed_doc)
         response.append(

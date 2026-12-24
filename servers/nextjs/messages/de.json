@@ -411,7 +411,7 @@
       "attach": "Dateien anhängen",
       "generateAria": "Präsentation erstellen",
       "unsupportedTitle": "Einige Dateien werden nicht unterstützt",
-      "unsupportedBody": "Unterstützt werden Word-, PowerPoint-, Tabellen-, PDF-, TXT- und Bilddateien.",
+      "unsupportedBody": "Unterstützt werden Markdown (.md, .markdown), TXT, PDF, Word, PowerPoint, Tabellen und Bilder.",
       "limitTitle": "Maximale Dateianzahl erreicht",
       "limitBody": "Du kannst höchstens {count, plural, one {# Datei} other {# Dateien}} anhängen. {dropped, plural, one {# Datei wurde nicht hinzugefügt.} other {# Dateien wurden nicht hinzugefügt.}}",
       "duplicateTitle": "Bereits angehängt",

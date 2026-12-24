@@ -1,3 +1,34 @@
+const extensions = {
+  pdf: [".pdf"],
+  text: [".txt", ".md", ".markdown"],
+  word: [".doc", ".docx", ".docm", ".odt", ".rtf"],
+  presentation: [".ppt", ".pptx", ".pptm", ".odp"],
+  spreadsheet: [".xls", ".xlsx", ".xlsm", ".ods", ".csv", ".tsv"],
+  image: [".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp"],
+};
+
+const categories = Object.keys(extensions) as (keyof typeof extensions)[];
+export const ATTACHMENT_ACCEPT = Object.values(extensions).flat().join(",");
+export const CHAT_ATTACHMENT_ACCEPT = `image/*,${ATTACHMENT_ACCEPT}`;
+
+export function fileExtension(name: string) {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(dot).toLowerCase() : "";
+}
+
+export function getFileCategory(file: Pick<File, "name">) {
+  const extension = fileExtension(file.name);
+  return categories.find((category) => extensions[category].includes(extension)) ?? "other";
+}
+
+export function readFiles(data: DataTransfer) {
+  if (data.files.length) return Array.from(data.files);
+  return Array.from(data.items)
+    .filter((item) => item.kind === "file")
+    .map((item) => item.getAsFile())
+    .filter((file): file is File => file !== null);
+}
+
 export interface AttachmentLike {
   name: string;
   size: number;
